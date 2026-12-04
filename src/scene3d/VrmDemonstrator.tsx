@@ -152,6 +152,7 @@ export function VrmHumanoidMesh({
 }) {
   const [vrm, setVrm] = useState<VRM | null>(null)
   const timeRef = useRef(0)
+  const accumRef = useRef(0)
 
   useEffect(() => {
     let active = true
@@ -172,7 +173,7 @@ export function VrmHumanoidMesh({
           VRMUtils.rotateVRM0(loaded)
           loaded.scene.traverse((obj) => {
             obj.frustumCulled = false
-            obj.castShadow = true
+            obj.castShadow = !liveStoreSync
           })
           applyPose(loaded, pose, 0, true)
           loaded.update(0)
@@ -193,7 +194,7 @@ export function VrmHumanoidMesh({
         VRMUtils.deepDispose(loadedVrm.scene)
       }
     }
-  }, [])
+  }, [liveStoreSync])
 
   useEffect(() => {
     if (!vrm) return
@@ -204,9 +205,19 @@ export function VrmHumanoidMesh({
 
   useFrame((_, delta) => {
     if (!vrm || calm || frozen) return
+    if (liveStoreSync) {
+      accumRef.current += delta
+      if (accumRef.current < 0.032) return
+      const step = accumRef.current
+      accumRef.current = 0
+      timeRef.current += step
+      const resolved = resolveLivePoseFromStore()
+      applyPose(vrm, resolved.pose, timeRef.current, false, resolved.speaking)
+      vrm.update(step)
+      return
+    }
     timeRef.current += delta
-    const resolved = liveStoreSync ? resolveLivePoseFromStore() : { pose, speaking: false }
-    applyPose(vrm, resolved.pose, timeRef.current, false, resolved.speaking)
+    applyPose(vrm, pose, timeRef.current, false, false)
     vrm.update(delta)
   })
 

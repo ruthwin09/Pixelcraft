@@ -7,8 +7,8 @@ import { DangerMeter } from './DangerMeter'
 export function Hud() {
   const phase = useSimStore((s) => s.phase)
   const scenarioId = useSimStore((s) => s.scenarioId)
-  const elapsedMs = useSimStore((s) => s.elapsedMs)
-  const hazardLevel = useSimStore((s) => s.hazardLevel)
+  const elapsedMs = useSimStore((s) => Math.floor(s.elapsedMs / 1000) * 1000)
+  const hazardLevel = useSimStore((s) => Math.round(s.hazardLevel * 20) / 20)
   const muted = useSimStore((s) => s.muted)
   const ttsEnabled = useSimStore((s) => s.ttsEnabled)
   const switchScenarioLive = useSimStore((s) => s.switchScenarioLive)

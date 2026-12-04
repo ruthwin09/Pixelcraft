@@ -11,7 +11,7 @@ import { useSimStore } from '../engine/store'
 export function DecisionCard() {
   const phase = useSimStore((s) => s.phase)
   const activeDecision = useSimStore((s) => s.activeDecision)
-  const elapsedMs = useSimStore((s) => s.elapsedMs)
+  const elapsedSec = useSimStore((s) => Math.floor(s.elapsedMs / 1000))
   const quickTwoDecisionMode = useSimStore((s) => s.quickTwoDecisionMode)
   const quickRunCompleted = useSimStore((s) => s.quickRunCompleted)
   const nextQuickDecisionAtMs = useSimStore((s) => s.nextQuickDecisionAtMs)
@@ -31,7 +31,7 @@ export function DecisionCard() {
   }, [activeDecision])
 
   const remainingWindowSec = activeDecision
-    ? Math.max(0, Math.ceil((activeDecision.expiresAtMs - elapsedMs) / 1000))
+    ? Math.max(0, Math.ceil(activeDecision.expiresAtMs / 1000) - elapsedSec)
     : 0
 
   const cardBody = activeDecision ? (

@@ -243,23 +243,26 @@ function CityWorld({
         silenceActive={silenceActive}
       />
 
-      {/* Offline procedural IBL environment (zero external HDR fetch, R1) */}
-      <Environment resolution={128}>
-        <Lightformer form="rect" intensity={1.4} position={[0, 10, 0]} rotation={[Math.PI / 2, 0, 0]} scale={[20, 20, 1]} color="#F6F9FC" />
-        <Lightformer form="rect" intensity={0.9} position={[12, 6, 8]} rotation={[0, -Math.PI / 3, 0]} scale={[12, 8, 1]} color="#FFF5E4" />
-        <Lightformer form="rect" intensity={0.45} position={[-10, 4, -8]} rotation={[0, Math.PI / 3, 0]} scale={[12, 8, 1]} color="#D6E4F5" />
-      </Environment>
+      {/* Procedural IBL only on full-screen Report (avoids heavy cubemap pass on small CAM 02 & Intro) */}
+      {mode === 'report' && (
+        <Environment resolution={64}>
+          <Lightformer form="rect" intensity={1.4} position={[0, 10, 0]} rotation={[Math.PI / 2, 0, 0]} scale={[20, 20, 1]} color="#F6F9FC" />
+          <Lightformer form="rect" intensity={0.9} position={[12, 6, 8]} rotation={[0, -Math.PI / 3, 0]} scale={[12, 8, 1]} color="#FFF5E4" />
+          <Lightformer form="rect" intensity={0.45} position={[-10, 4, -8]} rotation={[0, Math.PI / 3, 0]} scale={[12, 8, 1]} color="#D6E4F5" />
+        </Environment>
+      )}
 
-      {/* Section 8.4: one directional light plus hemisphere light */}
-      <hemisphereLight args={['#EEF4FB', '#8C8270', mode === 'report' ? 0.65 : 1.0]} />
+      {/* Clean 3-point lighting */}
+      <hemisphereLight args={['#EEF4FB', '#8C8270', mode === 'report' ? 0.65 : 1.08]} />
       <directionalLight
         position={[10, 14, 8]}
-        intensity={mode === 'report' ? 1.1 : 1.5}
+        intensity={mode === 'report' ? 1.1 : 1.45}
         color="#FFF8EB"
-        castShadow
-        shadow-mapSize-width={1024}
-        shadow-mapSize-height={1024}
+        castShadow={mode === 'report'}
+        shadow-mapSize-width={512}
+        shadow-mapSize-height={512}
       />
+      <directionalLight position={[-8, 6, -6]} intensity={0.4} color="#DCE9F7" />
 
       {/* Surrounding realistic skyline adapted from cartesiancs/map3d (1 merged draw call) */}
       <mesh geometry={surroundingGeometry} castShadow receiveShadow>
@@ -442,8 +445,8 @@ export function CityScene({
     <SceneErrorBoundary fallback={fallbackBox}>
       <div className="h-full w-full" data-testid={`city-scene-${mode}`} data-frameloop={calm ? 'demand' : 'always'}>
         <Canvas
-          shadows
-          dpr={[1, 1.5]}
+          shadows={mode === 'report'}
+          dpr={mode === 'camera2' ? 1 : [1, 1.25]}
           frameloop={calm ? 'demand' : 'always'}
           camera={{ fov: 42, near: 0.2, far: 120, position: [6.5, 5.8, 7.5] }}
           gl={{ antialias: true, powerPreference: 'default' }}

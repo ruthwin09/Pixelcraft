@@ -1,8 +1,6 @@
 import { useState } from 'react'
-import { Motion } from '../a11y/Motion'
 import { FloorPlanSvg } from '../art/FloorPlanSvg'
 import { HazeOverlay } from '../art/HazeOverlay'
-import Particles from '../components/reactbits/Particles'
 import { useSimStore } from '../engine/store'
 import { getScenario } from '../engine/timeline'
 import { Floor4Interior3D } from '../scene3d/Floor4Interior3D'
@@ -23,7 +21,7 @@ export function FloorMap() {
   const scenarioId = useSimStore((s) => s.scenarioId)
   const cameraPerspective = useSimStore((s) => s.cameraPerspective)
   const setCameraPerspective = useSimStore((s) => s.setCameraPerspective)
-  const hazardLevel = useSimStore((s) => s.hazardLevel)
+  const hazardLevel = useSimStore((s) => Math.round(s.hazardLevel * 10) / 10)
   const harisCueVisible = useSimStore((s) => s.harisCueVisible)
   const latestAmbientCaption = useSimStore((s) => s.latestAmbientCaption)
   const lastInitiativeTarget = useSimStore((s) => s.lastInitiativeTarget)
@@ -98,30 +96,6 @@ export function FloorMap() {
       </div>
 
       <div className="relative flex-1 min-h-0 flex items-center justify-center rounded-lg overflow-hidden border border-[#E5DEC9] bg-[#EFE9DC]">
-        {/* Faintest ambient dust motes during silence & live, disabled in Calm Mode (R3, Section 11) */}
-        <Motion fallback={null}>
-          <div className="pointer-events-none absolute inset-0 z-10 overflow-hidden" aria-hidden="true">
-            <Particles
-              particleCount={22}
-              particleSpread={10}
-              speed={0.03}
-              particleColors={['#94A3B8', '#CBD5E1']}
-              alphaParticles
-              particleBaseSize={44}
-              sizeRandomness={0.6}
-              disableRotation
-              twinkle={0}
-              glow={0}
-              connections={false}
-              drift="up"
-              driftSpeed={0.04}
-              opacity={0.2}
-              lightMode
-              pixelRatio={1}
-            />
-          </div>
-        </Motion>
-
         {viewMode === '3d' ? (
           <>
             <Floor4Interior3D

@@ -1,6 +1,6 @@
 import { Component, Suspense, useEffect, useMemo, useRef, type ReactNode } from 'react'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
-import { Environment, Lightformer, OrbitControls } from '@react-three/drei'
+import { OrbitControls } from '@react-three/drei'
 import {
   CanvasTexture,
   PlaneGeometry,
@@ -684,18 +684,22 @@ function InteriorWaterRipple({
   silenceActive: boolean
 }) {
   const meshRef = useRef<Mesh | null>(null)
-  const geo = useMemo(() => new PlaneGeometry(12.2, 8.3, 28, 20), [])
+  const accumRef = useRef(0.1)
+  const geo = useMemo(() => new PlaneGeometry(12.2, 8.3, 14, 10), [])
   const basePos = useMemo(() => new Float32Array(geo.attributes.position.array), [geo])
 
   useEffect(() => () => geo.dispose(), [geo])
 
-  useFrame((state) => {
+  useFrame((state, delta) => {
     if (!meshRef.current || silenceActive) return
     const { floorPanicLevel, hidden } = useSimStore.getState()
     const levelBoost = hidden.usedLift ? 0.16 : 0
     const surgeH = Math.max(0.02, 0.04 + hazardLevel * 0.46 + floorPanicLevel * 0.18 + levelBoost)
     meshRef.current.position.y = surgeH
     if (calm) return
+    accumRef.current += delta
+    if (accumRef.current < 0.05) return
+    accumRef.current = 0
     const t = state.clock.getElapsedTime()
     const attr = geo.attributes.position
     for (let i = 0; i < attr.count; i += 1) {
@@ -710,12 +714,12 @@ function InteriorWaterRipple({
 
   return (
     <mesh ref={meshRef} geometry={geo} rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.05, 0]}>
-      <meshPhysicalMaterial
+      <meshStandardMaterial
         color="#2B7FA8"
         transparent
         opacity={0.54}
-        roughness={0.08}
-        metalness={0.1}
+        roughness={0.14}
+        metalness={0.22}
       />
     </mesh>
   )
@@ -810,21 +814,9 @@ function InteriorSceneWorld({
         calm={calm}
       />
 
-      <Environment resolution={64}>
-        <Lightformer form="rect" intensity={1.35} position={[0, 8, 0]} rotation={[Math.PI / 2, 0, 0]} scale={[14, 10, 1]} color="#FFFDF9" />
-        <Lightformer form="rect" intensity={0.85} position={[-8, 3, 4]} rotation={[0, Math.PI / 2, 0]} scale={[8, 4, 1]} color="#E6F0FA" />
-        <Lightformer form="rect" intensity={0.75} position={[8, 3, -2]} rotation={[0, -Math.PI / 2, 0]} scale={[8, 4, 1]} color="#FFF3DF" />
-      </Environment>
-
-      <hemisphereLight args={['#FAF6EE', '#78716C', 0.9]} />
-      <directionalLight
-        position={[6, 11, 5]}
-        intensity={1.4}
-        color="#FFF9ED"
-        castShadow
-        shadow-mapSize-width={512}
-        shadow-mapSize-height={512}
-      />
+      <hemisphereLight args={['#FAF6EE', '#78716C', 1.05]} />
+      <directionalLight position={[6, 11, 5]} intensity={1.35} color="#FFF9ED" />
+      <directionalLight position={[-6, 6, -4]} intensity={0.45} color="#DCE8F7" />
       <pointLight ref={beaconLightRef} position={[0, 2.25, -0.3]} color="#EF4444" intensity={0} distance={9} />
 
       <group ref={floorGroupRef}>
@@ -848,7 +840,7 @@ function InteriorSceneWorld({
           </mesh>
           <mesh position={[0, 0.12, 0]}>
             <boxGeometry args={[12.3, 1.88, 0.05]} />
-            <meshPhysicalMaterial color="#CBE4F5" transparent opacity={0.28} roughness={0.06} metalness={0.08} />
+            <meshStandardMaterial color="#CBE4F5" transparent opacity={0.28} roughness={0.1} metalness={0.2} />
           </mesh>
           {[-5.5, -2.8, 0, 2.8, 5.5].map((mx) => (
             <mesh key={mx} position={[mx, 0.12, 0]}>
@@ -862,7 +854,7 @@ function InteriorSceneWorld({
         {scenarioId === 'flood' && !isSilence && (
           <mesh ref={extWaterRef} position={[0, 0.5, -4.95]}>
             <boxGeometry args={[14.0, 1.0, 1.1]} />
-            <meshPhysicalMaterial color="#1D6F96" transparent opacity={0.78} roughness={0.12} />
+            <meshStandardMaterial color="#1D6F96" transparent opacity={0.78} roughness={0.18} metalness={0.15} />
           </mesh>
         )}
 
@@ -924,7 +916,7 @@ function InteriorSceneWorld({
         >
           <mesh position={[0, 1.08, 1.35]}>
             <boxGeometry args={[3.4, 2.16, 0.05]} />
-            <meshPhysicalMaterial color="#D0E8F8" transparent opacity={0.3} roughness={0.08} metalness={0.06} />
+            <meshStandardMaterial color="#D0E8F8" transparent opacity={0.3} roughness={0.1} metalness={0.2} />
           </mesh>
           {[-1.68, 0, 1.68].map((mx) => (
             <mesh key={mx} position={[mx, 1.08, 1.35]}>
@@ -1011,7 +1003,7 @@ function InteriorSceneWorld({
             </mesh>
             <mesh position={[0.79, 1.34, 0.06]}>
               <planeGeometry args={[0.24, 0.56]} />
-              <meshPhysicalMaterial color="#BAE6FD" transparent opacity={0.55} roughness={0.1} />
+              <meshStandardMaterial color="#BAE6FD" transparent opacity={0.55} roughness={0.15} metalness={0.15} />
             </mesh>
             <mesh position={[0.57, 0.96, 0.07]}>
               <boxGeometry args={[0.8, 0.06, 0.04]} />
@@ -1182,11 +1174,10 @@ export function Floor4Interior3D(props: Floor4Interior3DProps) {
         data-frameloop={calm ? 'demand' : 'always'}
       >
         <Canvas
-          shadows
-          dpr={[1, 1.5]}
+          dpr={[1, 1.15]}
           frameloop={calm ? 'demand' : 'always'}
           camera={{ fov: 40, near: 0.2, far: 80, position: CAMERA_TARGETS.overview.pos }}
-          gl={{ antialias: true, powerPreference: 'default' }}
+          gl={{ antialias: true, powerPreference: 'high-performance' }}
         >
           <color attach="background" args={['#EAE3D4']} />
           <fog attach="fog" args={['#EAE3D4', 15, 36]} />

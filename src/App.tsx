@@ -15,7 +15,7 @@ export function App() {
   const phase = useSimStore((s) => s.phase)
   const scenarioId = useSimStore((s) => s.scenarioId)
   const cameraPerspective = useSimStore((s) => s.cameraPerspective)
-  const hazardLevel = useSimStore((s) => s.hazardLevel)
+  const hazardLevel = useSimStore((s) => Math.round(s.hazardLevel * 10) / 10)
   const [assetsReady, setAssetsReady] = useState(false)
 
   useEffect(() => {

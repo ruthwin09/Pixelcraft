@@ -18,8 +18,9 @@ interface TsunamiWave3DProps {
 export function TsunamiWave3D({ visible, severity, calm, isReport = false }: TsunamiWave3DProps) {
   const waterMeshRef = useRef<Mesh | null>(null)
   const crestRef = useRef<Mesh | null>(null)
+  const accumRef = useRef(0.1)
 
-  const geometry = useMemo(() => new PlaneGeometry(48, 48, 44, 44), [])
+  const geometry = useMemo(() => new PlaneGeometry(48, 48, 22, 22), [])
   const baseZ = useMemo(() => {
     const pos = geometry.attributes.position
     const arr = new Float32Array(pos.count)
@@ -39,8 +40,11 @@ export function TsunamiWave3D({ visible, severity, calm, isReport = false }: Tsu
     ? 0.45 + severity * 1.45 // Up to 1.9 units high (submerging 1st-2nd floor of buildings on failure!)
     : 0.08 + severity * 0.95
 
-  useFrame((state) => {
+  useFrame((state, delta) => {
     if (!visible || !waterMeshRef.current) return
+    accumRef.current += delta
+    if (!calm && accumRef.current < 0.05) return
+    accumRef.current = 0
     const pos = geometry.attributes.position
     const t = calm ? 1.8 : state.clock.getElapsedTime()
     // Wave front travels forward in Z from +14 toward -6

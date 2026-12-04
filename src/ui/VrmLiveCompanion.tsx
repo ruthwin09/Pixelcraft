@@ -158,7 +158,7 @@ export function VrmLiveCompanion() {
       >
         <CompanionErrorBoundary fallback={fallback}>
           <Canvas
-            dpr={[1, 1.25]}
+            dpr={1}
             frameloop={calm ? 'demand' : 'always'}
             camera={{ fov: 35, near: 0.1, far: 25, position: [0.04, 1.12, 2.38] }}
             gl={{ antialias: true, alpha: true }}
