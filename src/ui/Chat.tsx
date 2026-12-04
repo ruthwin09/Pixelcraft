@@ -1,18 +1,24 @@
 import { useEffect, useRef, useState } from 'react'
+import { Motion } from '../a11y/Motion'
+import { playPaChime } from '../a11y/sound'
 import { CharacterAvatar } from '../art/Avatars'
 import { SimIcon } from '../art/Icons'
 import { formatCountdown, TOTAL_RUN_DURATION_MS } from '../engine/clock'
 import { useSimStore } from '../engine/store'
+import { motion } from 'motion/react'
 
 export function Chat() {
   const phase = useSimStore((s) => s.phase)
   const feed = useSimStore((s) => s.feed)
   const hazardLevel = useSimStore((s) => s.hazardLevel)
+  const harisCueVisible = useSimStore((s) => s.harisCueVisible)
+  const muted = useSimStore((s) => s.muted)
   const sendUserChat = useSimStore((s) => s.sendUserChat)
   const recordInitiative = useSimStore((s) => s.recordInitiative)
 
   const [draft, setDraft] = useState('')
   const scrollRef = useRef<HTMLDivElement | null>(null)
+  const chimedIdsRef = useRef<Set<string>>(new Set())
   const isSilence = phase === 'silence'
 
   useEffect(() => {
@@ -20,7 +26,20 @@ export function Chat() {
     if (el) {
       el.scrollTop = el.scrollHeight
     }
-  }, [feed.length])
+  }, [feed.length, harisCueVisible])
+
+  useEffect(() => {
+    if (isSilence) {
+      chimedIdsRef.current.clear()
+      return
+    }
+    for (const msg of feed) {
+      if (msg.kind === 'pa' && msg.isChime && !chimedIdsRef.current.has(msg.id)) {
+        chimedIdsRef.current.add(msg.id)
+        playPaChime(muted)
+      }
+    }
+  }, [feed, isSilence, muted])
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault()
@@ -59,7 +78,7 @@ export function Chat() {
             const timestamp = formatCountdown(TOTAL_RUN_DURATION_MS - msg.tMs)
 
             if (isAck) {
-              return (
+              const ackNode = (
                 <div
                   key={msg.id}
                   data-testid="neutral-ack"
@@ -68,15 +87,25 @@ export function Chat() {
                   {msg.text}
                 </div>
               )
+              return (
+                <Motion key={msg.id} fallback={ackNode}>
+                  <motion.div
+                    initial={{ opacity: 0, y: 4 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 0.25, ease: 'easeOut' }}
+                    data-testid="neutral-ack"
+                    className="text-xs text-[#64748B] pl-10 py-0.5"
+                  >
+                    {msg.text}
+                  </motion.div>
+                </Motion>
+              )
             }
 
-            return (
+            const cardContent = (
               <div
-                key={msg.id}
                 className={`flex items-start gap-2.5 rounded-lg p-2 text-xs ${
-                  isPa
-                    ? 'border border-[#4A6FA5]/25 bg-[#F1F5FA]'
-                    : 'bg-[#FAF6EE]'
+                  isPa ? 'border border-[#4A6FA5]/25 bg-[#F1F5FA]' : 'bg-[#FAF6EE]'
                 }`}
               >
                 <CharacterAvatar
@@ -91,9 +120,7 @@ export function Chat() {
                       {isPa && <SimIcon name="megaphone" size={13} className="text-[#4A6FA5]" />}
                       {msg.speakerName}
                     </span>
-                    <span className="text-[10px] tabular-nums text-[#64748B]">
-                      {timestamp}
-                    </span>
+                    <span className="text-[10px] tabular-nums text-[#64748B]">{timestamp}</span>
                   </div>
                   {msg.speakerRole && (
                     <div className="text-[10px] text-[#64748B] mb-0.5">{msg.speakerRole}</div>
@@ -102,7 +129,33 @@ export function Chat() {
                 </div>
               </div>
             )
+
+            return (
+              <Motion key={msg.id} fallback={cardContent}>
+                <motion.div
+                  initial={{ opacity: 0, y: 6 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.28, ease: 'easeOut' }}
+                >
+                  {cardContent}
+                </motion.div>
+              </Motion>
+            )
           })}
+
+        {/* Haris silent illustration card (Section 7.2: silent illustration only, caption 'Haris is on a call.') */}
+        {!isSilence && harisCueVisible && (
+          <div
+            className="flex items-center gap-2.5 rounded-lg border border-[#E5DEC9] bg-[#FAF6EE] p-2 text-xs"
+            data-testid="haris-silent-card"
+          >
+            <CharacterAvatar character="haris" pose={avatarPose} size={30} className="shrink-0" />
+            <div className="min-w-0 flex-1">
+              <div className="font-semibold text-[#1F2933]">Room 4B · Glass Partition</div>
+              <div className="text-[#475569]">Haris is on a call.</div>
+            </div>
+          </div>
+        )}
       </div>
 
       {/* Chat input counts as initiative when typed/sent, with zero visible prompt during silence */}
