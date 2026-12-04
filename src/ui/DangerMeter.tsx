@@ -27,7 +27,7 @@ export function DangerMeter({ hazardLevel, mutedChrome = false }: DangerMeterPro
 
   return (
     <div
-      className={`flex items-center gap-2.5 rounded-lg border px-2.5 py-1 min-w-[205px] ${
+      className={`flex items-center gap-2 rounded-lg border px-2 py-1 min-w-[148px] lg:min-w-[195px] shrink ${
         mutedChrome ? 'border-[#D5CEC0] bg-[#FAF6EE]/80 opacity-85' : 'border-[#CBD5E1] bg-white'
       }`}
       data-testid="danger-meter"

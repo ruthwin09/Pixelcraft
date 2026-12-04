@@ -17,18 +17,18 @@ export function Hud() {
 
   return (
     <header
-      className="h-[56px] shrink-0 border-b border-[#D5CEC0] bg-[#FAF6EE] px-4 flex items-center justify-between gap-3"
+      className="min-h-[56px] lg:h-[56px] shrink-0 border-b border-[#D5CEC0] bg-[#FAF6EE] px-3 py-1.5 lg:py-0 lg:px-4 flex flex-wrap lg:flex-nowrap items-center justify-between gap-2"
       aria-label="Simulation status bar"
     >
-      <div className="flex items-center gap-3 min-w-0">
+      <div className="flex items-center gap-2.5 min-w-0 shrink-0">
         <span
-          className="inline-flex items-center gap-1.5 rounded-full border border-[#4A6FA5]/30 bg-[#4A6FA5]/10 px-2.5 py-0.5 text-[11px] font-semibold tracking-wider text-[#4A6FA5] uppercase shrink-0"
+          className="inline-flex items-center gap-1.5 rounded-full border border-[#4A6FA5]/30 bg-[#4A6FA5]/10 px-2.5 py-0.5 text-[11px] font-semibold tracking-wider text-[#4A6FA5] uppercase whitespace-nowrap shrink-0"
           data-testid="training-chip"
         >
           <span className="h-1.5 w-1.5 rounded-full bg-[#3E8E63]" aria-hidden="true" />
           TRAINING SIMULATION
         </span>
-        <div className="hidden lg:flex items-center gap-2 text-xs text-[#475569] truncate">
+        <div className="hidden xl:flex items-center gap-2 text-xs text-[#475569] truncate">
           <span className="font-semibold text-[#1F2933]">SafeSpace Workplace</span>
           <span>·</span>
           <span>Floor 4</span>
@@ -37,18 +37,18 @@ export function Hud() {
         </div>
       </div>
 
-      <div className="flex items-center gap-2.5">
+      <div className="flex items-center gap-2 min-w-0">
         <Countdown elapsedMs={elapsedMs} mutedChrome={isSilence} />
         <DangerMeter hazardLevel={hazardLevel} mutedChrome={isSilence} />
       </div>
 
-      <div className="flex items-center gap-2 shrink-0">
+      <div className="flex items-center gap-1.5 shrink-0">
         <CalmToggle />
         <button
           type="button"
           onClick={() => toggleMute()}
           aria-pressed={muted}
-          className="rounded-full border border-[#CBD5E1] bg-white px-2.5 py-1 text-xs font-medium text-[#1F2933] hover:bg-[#F1F5F9] cursor-pointer"
+          className="rounded-full border border-[#CBD5E1] bg-white px-2.5 py-1 text-xs font-medium text-[#1F2933] hover:bg-[#F1F5F9] cursor-pointer whitespace-nowrap"
         >
           {muted ? 'Unmute' : 'Mute'}
         </button>
@@ -57,7 +57,7 @@ export function Hud() {
           onClick={() => toggleTts()}
           aria-pressed={ttsEnabled}
           title="Optional spoken PA announcements"
-          className={`hidden xl:inline-flex rounded-full border px-2.5 py-1 text-xs font-medium cursor-pointer ${
+          className={`hidden xl:inline-flex rounded-full border px-2.5 py-1 text-xs font-medium cursor-pointer whitespace-nowrap ${
             ttsEnabled
               ? 'border-[#4A6FA5] bg-[#4A6FA5]/15 text-[#1F2933]'
               : 'border-[#CBD5E1] bg-white text-[#475569] hover:bg-[#F1F5F9]'
@@ -68,7 +68,7 @@ export function Hud() {
         <button
           type="button"
           onClick={() => exitRun()}
-          className="rounded-full border border-[#CBD5E1] bg-white px-3 py-1 text-xs font-semibold text-[#1F2933] hover:bg-[#EFE8DA] cursor-pointer"
+          className="rounded-full border border-[#CBD5E1] bg-white px-3 py-1 text-xs font-semibold text-[#1F2933] hover:bg-[#EFE8DA] cursor-pointer whitespace-nowrap"
         >
           Exit
         </button>

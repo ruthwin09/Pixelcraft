@@ -84,7 +84,7 @@ export function DecisionCard() {
 
   return (
     <section
-      className="h-[224px] shrink-0 rounded-xl border border-[#D5CEC0] bg-white p-3 shadow-sm flex flex-col justify-between overflow-hidden"
+      className="h-[clamp(150px,27vh,224px)] shrink-0 rounded-xl border border-[#D5CEC0] bg-white p-3 shadow-sm flex flex-col justify-between overflow-hidden"
       aria-label="Action selection dock"
       data-testid="decision-dock"
     >

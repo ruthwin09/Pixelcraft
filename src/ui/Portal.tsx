@@ -35,7 +35,7 @@ export function Portal({ cameraSlot }: PortalProps) {
         {/* Right 42% -> 5 of 12 cols: Camera 2 (16:9) + Chat + Decision Dock */}
         <div className="col-span-5 min-h-0 h-full flex flex-col gap-2.5 overflow-hidden">
           <div
-            className="w-full aspect-video max-h-[210px] shrink-0 rounded-xl border border-[#D5CEC0] bg-[#E8E2D5] overflow-hidden relative"
+            className="w-full aspect-video max-h-[clamp(115px,24vh,210px)] shrink-0 rounded-xl border border-[#D5CEC0] bg-[#E8E2D5] overflow-hidden relative"
             aria-label="Exterior Camera 2 feed"
           >
             {cameraSlot ?? (
