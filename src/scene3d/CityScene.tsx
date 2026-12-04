@@ -3,8 +3,11 @@ import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { Environment, Instance, Instances, Lightformer, useGLTF } from '@react-three/drei'
 import { Mesh, type BufferGeometry, type Material } from 'three'
 import { useCalm } from '../a11y/useCalm'
+import type { ScenarioId } from '../engine/hidden'
+import type { CameraPerspective } from '../engine/store'
 import { Haze } from './Haze'
 import { buildSurroundingCityGeometry, createFacadeTexture } from './map3dBuildings'
+import { TsunamiWave3D } from './TsunamiWave3D'
 import {
   FIRE_STATION_WORLD_POS,
   NEIGHBOUR_WORLD_POS,
@@ -22,7 +25,10 @@ export type CitySceneMode = 'intro' | 'camera2' | 'report'
 
 interface CitySceneProps {
   mode: CitySceneMode
+  scenarioId?: ScenarioId
+  perspective?: CameraPerspective
   hazardLevel?: number
+  consequenceSeverity?: number
   silenceActive?: boolean
   evacuatedCount?: number
   onReady?: () => void
@@ -122,10 +128,12 @@ function ModelAt({
 
 function CameraRig({
   mode,
+  perspective = '3rd',
   calm,
   silenceActive,
 }: {
   mode: CitySceneMode
+  perspective?: CameraPerspective
   calm: boolean
   silenceActive: boolean
 }) {
@@ -141,14 +149,23 @@ function CameraRig({
       baseRef.current = [3.9, 4.1, 3.6]
       lookRef.current = [OFFICE_WORLD_POS.x, 1.3, OFFICE_WORLD_POS.z]
     } else {
-      baseRef.current = [6.2, 7.4, 9.6]
-      lookRef.current = [0, 0.5, 0.8]
+      // Report sequence supports 1st (street-level), 2nd (plaza/colleague), and 3rd (aerial block) views
+      if (perspective === '1st') {
+        baseRef.current = [0.6, 1.55, 2.2]
+        lookRef.current = [OFFICE_WORLD_POS.x, 1.5, OFFICE_WORLD_POS.z]
+      } else if (perspective === '2nd') {
+        baseRef.current = [-1.8, 2.3, 4.4]
+        lookRef.current = [0, 1.1, 0.2]
+      } else {
+        baseRef.current = [6.2, 7.4, 9.6]
+        lookRef.current = [0, 0.5, 0.8]
+      }
     }
     if (calm || silenceActive) {
       camera.position.set(...baseRef.current)
       camera.lookAt(...lookRef.current)
     }
-  }, [mode, camera, calm, silenceActive])
+  }, [mode, perspective, camera, calm, silenceActive])
 
   useFrame((state, delta) => {
     if (calm) return
@@ -172,14 +189,20 @@ function CameraRig({
 
 function CityWorld({
   mode,
+  scenarioId,
+  perspective,
   hazardLevel,
+  consequenceSeverity,
   silenceActive,
   evacuatedCount,
   calm,
   onReady,
 }: {
   mode: CitySceneMode
+  scenarioId: ScenarioId
+  perspective: CameraPerspective
   hazardLevel: number
+  consequenceSeverity: number
   silenceActive: boolean
   evacuatedCount: number
   calm: boolean
@@ -212,7 +235,12 @@ function CityWorld({
 
   return (
     <>
-      <CameraRig mode={mode} calm={calm} silenceActive={silenceActive} />
+      <CameraRig
+        mode={mode}
+        perspective={perspective}
+        calm={calm}
+        silenceActive={silenceActive}
+      />
 
       {/* Offline procedural IBL environment (zero external HDR fetch, R1) */}
       <Environment resolution={128}>
@@ -281,23 +309,27 @@ function CityWorld({
         <ModelAt key={i} url={MODELS.roadT} position={[r.x, 0, r.z]} rotationY={r.rotY} />
       ))}
 
-      {/* Core buildings (front oriented to -Z / road) */}
-      <ModelAt
-        url={MODELS.office}
-        position={[OFFICE_WORLD_POS.x, 0, OFFICE_WORLD_POS.z]}
-        rotationY={Math.PI}
-      />
-      <ModelAt
-        url={MODELS.neighbourHigh}
-        position={[NEIGHBOUR_WORLD_POS.x, 0, NEIGHBOUR_WORLD_POS.z]}
-        rotationY={Math.PI}
-      />
+      {/* Core buildings (front oriented to -Z / road); earthquake failure adds realistic tilt */}
+      <group rotation={mode === 'report' && scenarioId === 'earthquake' ? [0, 0, consequenceSeverity * 0.08] : [0, 0, 0]}>
+        <ModelAt
+          url={MODELS.office}
+          position={[OFFICE_WORLD_POS.x, 0, OFFICE_WORLD_POS.z]}
+          rotationY={Math.PI}
+        />
+        <ModelAt
+          url={MODELS.neighbourHigh}
+          position={[NEIGHBOUR_WORLD_POS.x, 0, NEIGHBOUR_WORLD_POS.z]}
+          rotationY={Math.PI}
+        />
+      </group>
       <ModelAt
         url={MODELS.fireStation}
         position={[FIRE_STATION_WORLD_POS.x, 0, FIRE_STATION_WORLD_POS.z]}
         rotationY={Math.PI}
       />
-      <ModelAt url={MODELS.apartments} position={[-2, 0, 0]} rotationY={0} />
+      <group rotation={mode === 'report' && scenarioId === 'earthquake' ? [consequenceSeverity * 0.06, 0, -consequenceSeverity * 0.06] : [0, 0, 0]}>
+        <ModelAt url={MODELS.apartments} position={[-2, 0, 0]} rotationY={0} />
+      </group>
       <ModelAt url={MODELS.hospital} position={[2, 0, 0]} rotationY={0} />
       <ModelAt url={MODELS.parking} position={[0, 0, 0]} rotationY={0} />
       <ModelAt url={MODELS.plaza} position={[PLAZA_WORLD_POS.x, 0, PLAZA_WORLD_POS.z]} />
@@ -314,11 +346,19 @@ function CityWorld({
       <ModelAt url={MODELS.car} position={[-3.2, 0.02, -4.0]} rotationY={Math.PI / 2} scale={0.65} />
       <ModelAt url={MODELS.bus} position={[4.0, 0.02, -1.2]} rotationY={0} scale={0.65} />
 
-      {/* Roof vent haze driven strictly by environment hazard */}
+      {/* Roof vent haze driven strictly by environment hazard (or heavy report smoke on failure) */}
       <Haze
-        hazardLevel={hazardLevel}
+        hazardLevel={mode === 'report' ? Math.max(hazardLevel, consequenceSeverity) : hazardLevel}
         calm={calm}
-        active={mode !== 'intro' && !silenceActive}
+        active={scenarioId !== 'flood' && mode !== 'intro' && !silenceActive}
+      />
+
+      {/* Realistic 3D Tsunami & Floodwater Surge on Buildings */}
+      <TsunamiWave3D
+        visible={scenarioId === 'flood' && mode !== 'intro' && !silenceActive}
+        severity={mode === 'report' ? consequenceSeverity : hazardLevel}
+        calm={calm}
+        isReport={mode === 'report'}
       />
 
       {/* Responders & evacuation route lines */}
@@ -344,7 +384,10 @@ class SceneErrorBoundary extends Component<
 
 export function CityScene({
   mode,
+  scenarioId = 'fire',
+  perspective = '3rd',
   hazardLevel = 0.08,
+  consequenceSeverity = 0.65,
   silenceActive = false,
   evacuatedCount = 5,
   onReady,
@@ -376,7 +419,10 @@ export function CityScene({
           <Suspense fallback={null}>
             <CityWorld
               mode={mode}
+              scenarioId={scenarioId}
+              perspective={perspective}
               hazardLevel={hazardLevel}
+              consequenceSeverity={consequenceSeverity}
               silenceActive={silenceActive}
               evacuatedCount={evacuatedCount}
               calm={calm}

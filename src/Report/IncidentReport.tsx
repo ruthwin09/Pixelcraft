@@ -25,6 +25,8 @@ export function IncidentReport() {
   const seed = useSimStore((s) => s.seed)
   const scenarioId = useSimStore((s) => s.scenarioId)
   const runNumber = useSimStore((s) => s.runNumber)
+  const cameraPerspective = useSimStore((s) => s.cameraPerspective)
+  const setCameraPerspective = useSimStore((s) => s.setCameraPerspective)
   const replay = useSimStore((s) => s.replay)
   const exitRun = useSimStore((s) => s.exitRun)
   const setCreditsOpen = useSimStore((s) => s.setCreditsOpen)
@@ -47,6 +49,15 @@ export function IncidentReport() {
     () => report.people.filter((p) => p.status !== 'was reached later').length,
     [report.people],
   )
+
+  const consequenceSeverity =
+    report.outcomeTier === 'D'
+      ? 0.95
+      : report.outcomeTier === 'C'
+        ? 0.72
+        : report.outcomeTier === 'B'
+          ? 0.45
+          : 0.2
 
   const firstActionSec =
     report.timeToFirstActionMs !== null
@@ -139,32 +150,54 @@ export function IncidentReport() {
           </span>
         </div>
 
-        {/* 1. COVER (with full-bleed 3D report sequence behind glass header) */}
+        {/* 1. COVER (with full-bleed 3D report sequence & live 1st/2nd/3rd view behind glass header) */}
         <section className="relative min-h-[70vh] flex items-end border-b border-white/10 overflow-hidden">
           <div className="absolute inset-0">
             <CityScene
               mode="report"
+              scenarioId={scenarioId}
+              perspective={cameraPerspective}
               hazardLevel={0.78}
+              consequenceSeverity={consequenceSeverity}
               evacuatedCount={evacuatedCount}
             />
             <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0E1116] via-[#0E1116]/65 to-[#0E1116]/30" />
           </div>
 
           <div className="relative z-10 mx-auto w-full max-w-5xl px-6 py-14">
-            <div className="mb-3 flex flex-wrap items-center gap-3 text-xs text-[#CBD5E1]">
-              <span className="rounded border border-[#E0A33A]/50 bg-[#E0A33A]/15 px-2.5 py-0.5 font-semibold text-[#E0A33A] uppercase tracking-wider">
-                TRAINING SIMULATION
-              </span>
-              <span>Run #{runNumber}</span>
-              <span>·</span>
-              <span>{formattedDate}</span>
-              <span>·</span>
-              <span
-                className="rounded-full border border-white/20 bg-white/10 px-3 py-0.5 font-semibold text-[#F6F1E7]"
-                data-testid="outcome-tier-badge"
-              >
-                Tier {report.outcomeTier} — {report.tierLabel}
-              </span>
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-3 text-xs text-[#CBD5E1]">
+              <div className="flex flex-wrap items-center gap-3">
+                <span className="rounded border border-[#E0A33A]/50 bg-[#E0A33A]/15 px-2.5 py-0.5 font-semibold text-[#E0A33A] uppercase tracking-wider">
+                  TRAINING SIMULATION
+                </span>
+                <span>Run #{runNumber}</span>
+                <span>·</span>
+                <span>{formattedDate}</span>
+                <span>·</span>
+                <span
+                  className="rounded-full border border-white/20 bg-white/10 px-3 py-0.5 font-semibold text-[#F6F1E7]"
+                  data-testid="outcome-tier-badge"
+                >
+                  Tier {report.outcomeTier} — {report.tierLabel}
+                </span>
+              </div>
+
+              <div className="inline-flex items-center rounded-lg border border-white/15 bg-[#0E1116]/80 p-0.5 text-[11px] no-print">
+                {(['1st', '2nd', '3rd'] as const).map((persp) => (
+                  <button
+                    key={persp}
+                    type="button"
+                    onClick={() => setCameraPerspective(persp)}
+                    className={`rounded-md px-2.5 py-1 font-medium cursor-pointer ${
+                      cameraPerspective === persp
+                        ? 'bg-[#E0A33A] text-[#0E1116] font-semibold'
+                        : 'text-[#CBD5E1] hover:text-white'
+                    }`}
+                  >
+                    {persp} Person
+                  </button>
+                ))}
+              </div>
             </div>
 
             <Motion
@@ -409,7 +442,14 @@ export function IncidentReport() {
                 />
               </div>
               <div className="rounded-xl border border-white/10 overflow-hidden min-h-[260px]">
-                <CityScene mode="report" hazardLevel={0.2} evacuatedCount={5} />
+                <CityScene
+                  mode="report"
+                  scenarioId={scenarioId}
+                  perspective={cameraPerspective}
+                  hazardLevel={0.35}
+                  consequenceSeverity={consequenceSeverity}
+                  evacuatedCount={5}
+                />
               </div>
             </div>
           </section>

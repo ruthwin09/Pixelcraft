@@ -21,6 +21,8 @@ const SPATIAL_HOTSPOTS = [
 export function FloorMap() {
   const phase = useSimStore((s) => s.phase)
   const scenarioId = useSimStore((s) => s.scenarioId)
+  const cameraPerspective = useSimStore((s) => s.cameraPerspective)
+  const setCameraPerspective = useSimStore((s) => s.setCameraPerspective)
   const hazardLevel = useSimStore((s) => s.hazardLevel)
   const harisCueVisible = useSimStore((s) => s.harisCueVisible)
   const latestAmbientCaption = useSimStore((s) => s.latestAmbientCaption)
@@ -47,25 +49,50 @@ export function FloorMap() {
       <div className="flex items-center justify-between gap-2 pb-2 text-xs text-[#475569]">
         <span className="font-semibold text-[#1F2933]">{scenario.locationLabel}</span>
         {!isSilence && (
-          <div className="inline-flex items-center rounded-lg border border-[#D5CEC0] bg-[#EFE8DA] p-0.5 text-[11px]">
-            <button
-              type="button"
-              onClick={() => setViewMode('3d')}
-              className={`rounded-md px-2 py-0.5 font-medium transition-colors cursor-pointer ${
-                viewMode === '3d' ? 'bg-white text-[#1F2933] shadow-2xs' : 'text-[#475569] hover:text-[#1F2933]'
-              }`}
-            >
-              3D Spatial
-            </button>
-            <button
-              type="button"
-              onClick={() => setViewMode('2d')}
-              className={`rounded-md px-2 py-0.5 font-medium transition-colors cursor-pointer ${
-                viewMode === '2d' ? 'bg-white text-[#1F2933] shadow-2xs' : 'text-[#475569] hover:text-[#1F2933]'
-              }`}
-            >
-              2D Plan
-            </button>
+          <div className="flex items-center gap-2">
+            {viewMode === '3d' && (
+              <div
+                className="inline-flex items-center rounded-lg border border-[#D5CEC0] bg-[#EFE8DA] p-0.5 text-[11px]"
+                role="group"
+                aria-label="Camera perspective"
+              >
+                {(['1st', '2nd', '3rd'] as const).map((persp) => (
+                  <button
+                    key={persp}
+                    type="button"
+                    data-testid={`persp-${persp}`}
+                    onClick={() => setCameraPerspective(persp)}
+                    className={`rounded-md px-2 py-0.5 font-medium transition-colors cursor-pointer ${
+                      cameraPerspective === persp
+                        ? 'bg-[#4A6FA5] text-white shadow-2xs'
+                        : 'text-[#475569] hover:text-[#1F2933]'
+                    }`}
+                  >
+                    {persp}
+                  </button>
+                ))}
+              </div>
+            )}
+            <div className="inline-flex items-center rounded-lg border border-[#D5CEC0] bg-[#EFE8DA] p-0.5 text-[11px]">
+              <button
+                type="button"
+                onClick={() => setViewMode('3d')}
+                className={`rounded-md px-2 py-0.5 font-medium transition-colors cursor-pointer ${
+                  viewMode === '3d' ? 'bg-white text-[#1F2933] shadow-2xs' : 'text-[#475569] hover:text-[#1F2933]'
+                }`}
+              >
+                3D View
+              </button>
+              <button
+                type="button"
+                onClick={() => setViewMode('2d')}
+                className={`rounded-md px-2 py-0.5 font-medium transition-colors cursor-pointer ${
+                  viewMode === '2d' ? 'bg-white text-[#1F2933] shadow-2xs' : 'text-[#475569] hover:text-[#1F2933]'
+                }`}
+              >
+                2D Plan
+              </button>
+            </div>
           </div>
         )}
       </div>
@@ -100,6 +127,7 @@ export function FloorMap() {
             <Floor4Interior3D
               phase={phase}
               scenarioId={scenarioId}
+              cameraPerspective={cameraPerspective}
               hazardLevel={hazardLevel}
               activeDecisionId={activeDecision?.definition.id ?? null}
               lastInitiativeTarget={lastInitiativeTarget}

@@ -98,6 +98,8 @@ function writeStorage(key: string, value: string): void {
   }
 }
 
+export type CameraPerspective = '1st' | '2nd' | '3rd'
+
 export interface SimStore {
   phase: Phase
   scenarioId: ScenarioId
@@ -108,6 +110,8 @@ export interface SimStore {
   calm: boolean
   muted: boolean
   ttsEnabled: boolean
+  liveConsequences: boolean
+  cameraPerspective: CameraPerspective
   hazardLevel: number
   log: LogEntry[]
   hidden: Hidden
@@ -132,6 +136,8 @@ export interface SimStore {
   toggleCalm: (next?: boolean) => void
   toggleMute: (next?: boolean) => void
   toggleTts: (next?: boolean) => void
+  toggleLiveConsequences: (next?: boolean) => void
+  setCameraPerspective: (view: CameraPerspective) => void
   setCreditsOpen: (open: boolean) => void
   saveBestRun: (tier: string) => void
 }
@@ -159,6 +165,8 @@ export const useSimStore = create<SimStore>((set, get) => ({
   calm: readInitialCalm(),
   muted: readStoredBool(MUTE_KEY, false),
   ttsEnabled: false,
+  liveConsequences: false,
+  cameraPerspective: '3rd',
   hazardLevel: 0.08,
   log: [],
   hidden: createInitialHidden(),
@@ -434,9 +442,11 @@ export const useSimStore = create<SimStore>((set, get) => ({
     ]
 
     const nextHidden = applyHiddenDelta(state.hidden, chosen.effect)
-    const ackText = getNeutralAcknowledgement(state.ackRotation)
+    const ackText = state.liveConsequences
+      ? chosen.whatItCost
+      : getNeutralAcknowledgement(state.ackRotation)
 
-    // R5: Identical neutral acknowledgement regardless of option chosen; HUD untouched
+    // R5: Identical neutral acknowledgement in default Training Mode; optional live consequence feedback when enabled
     set({
       log: nextLog,
       hidden: nextHidden,
@@ -450,7 +460,7 @@ export const useSimStore = create<SimStore>((set, get) => ({
           tMs: elapsed,
           kind: 'ack',
           speaker: 'system',
-          speakerName: 'SafeSpace',
+          speakerName: state.liveConsequences ? 'Consequence' : 'SafeSpace',
           text: ackText,
         },
       ],
@@ -478,6 +488,14 @@ export const useSimStore = create<SimStore>((set, get) => ({
 
   toggleTts: (next) => {
     set({ ttsEnabled: next ?? !get().ttsEnabled })
+  },
+
+  toggleLiveConsequences: (next) => {
+    set({ liveConsequences: next ?? !get().liveConsequences })
+  },
+
+  setCameraPerspective: (view) => {
+    set({ cameraPerspective: view })
   },
 
   setCreditsOpen: (open) => set({ creditsOpen: open }),

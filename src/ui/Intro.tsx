@@ -61,6 +61,8 @@ const DISASTER_CARDS: Array<{
 export function Intro({ backdrop, assetsReady = true }: IntroProps) {
   const { calm } = useCalm()
   const storeScenario = useSimStore((s) => s.scenarioId)
+  const liveConsequences = useSimStore((s) => s.liveConsequences)
+  const toggleLiveConsequences = useSimStore((s) => s.toggleLiveConsequences)
   const startRun = useSimStore((s) => s.startRun)
   const setCreditsOpen = useSimStore((s) => s.setCreditsOpen)
 
@@ -416,7 +418,7 @@ export function Intro({ backdrop, assetsReady = true }: IntroProps) {
                           : 'border-[#CBD5E1] bg-white/95 text-[#1F2933] hover:border-[#2B4B9B]'
                       }`}
                     >
-                      <div className="text-xs font-semibold">Flood</div>
+                      <div className="text-xs font-semibold">Tsunami &amp; Flood</div>
                       <div className={`text-[11px] mt-0.5 ${selectedScenario === 'flood' ? 'text-white/90' : 'text-[#475569]'}`}>
                         {buildPlatformBriefing('flood').decisionCount} decisions
                       </div>
@@ -424,11 +426,23 @@ export function Intro({ backdrop, assetsReady = true }: IntroProps) {
                   </div>
 
                   <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
-                    <span className="text-[11px] text-[#475569]">
-                      {assetsReady
-                        ? `3D environment ready · Begins with ${briefing.silenceSeconds}s silence`
-                        : 'Preparing 3D Floor 4 environment…'}
-                    </span>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => toggleLiveConsequences()}
+                        data-testid="toggle-live-consequences"
+                        className={`rounded-full border px-2.5 py-1 text-[11px] font-medium transition-colors cursor-pointer ${
+                          liveConsequences
+                            ? 'border-[#4A6FA5] bg-[#4A6FA5]/15 text-[#1F2933]'
+                            : 'border-[#CBD5E1] bg-white text-[#475569] hover:text-[#1F2933]'
+                        }`}
+                      >
+                        Responses: {liveConsequences ? 'Immediate' : 'Delayed (Training)'}
+                      </button>
+                      <span className="text-[11px] text-[#475569] hidden sm:inline">
+                        {assetsReady ? `${briefing.silenceSeconds}s silence` : 'Loading 3D…'}
+                      </span>
+                    </div>
                     <button
                       type="button"
                       onClick={() => startRun(selectedScenario)}

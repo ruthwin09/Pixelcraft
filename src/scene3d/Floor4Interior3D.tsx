@@ -11,9 +11,12 @@ import {
 } from 'three'
 import { useCalm } from '../a11y/useCalm'
 
+import type { CameraPerspective } from '../engine/store'
+
 interface Floor4Interior3DProps {
   phase: 'intro' | 'silence' | 'live' | 'report'
   scenarioId?: 'fire' | 'earthquake' | 'flood'
+  cameraPerspective?: CameraPerspective
   hazardLevel: number
   activeDecisionId: string | null
   lastInitiativeTarget: string | null
@@ -258,10 +261,12 @@ function AmbientDustMotes({ calm }: { calm: boolean }) {
 
 function InteriorCameraRig({
   activeDecisionId,
+  cameraPerspective,
   silenceActive,
   calm,
 }: {
   activeDecisionId: string | null
+  cameraPerspective: CameraPerspective
   silenceActive: boolean
   calm: boolean
 }) {
@@ -271,22 +276,42 @@ function InteriorCameraRig({
   const currentLook = useRef(new Vector3(...CAMERA_TARGETS.overview.look))
 
   useEffect(() => {
-    const key =
-      !silenceActive && activeDecisionId && CAMERA_TARGETS[activeDecisionId]
-        ? activeDecisionId
-        : 'overview'
-    const cfg = CAMERA_TARGETS[key]
+    let cfg = CAMERA_TARGETS.overview
+    if (!silenceActive) {
+      if (cameraPerspective === '1st') {
+        // Eye-level first-person inside Floor 4 looking toward corridor, Room 4B & colleagues
+        const lookMap: Record<string, [number, number, number]> = {
+          D2: [-2.2, 1.25, -2.5],
+          D3: [3.4, 1.3, -2.2],
+          D4: [-0.35, 1.25, 0.3],
+          D6: [-4.6, 1.2, -2.3],
+        }
+        cfg = {
+          pos: [-3.55, 1.48, 2.2],
+          look: (activeDecisionId && lookMap[activeDecisionId]) || [0.5, 1.28, -0.8],
+        }
+      } else if (cameraPerspective === '2nd') {
+        // Second-person facing colleague & workstation cluster across the desks
+        cfg = {
+          pos: [-1.05, 1.56, 0.45],
+          look: [-2.7, 1.05, 2.05],
+        }
+      } else if (activeDecisionId && CAMERA_TARGETS[activeDecisionId]) {
+        cfg = CAMERA_TARGETS[activeDecisionId]
+      }
+    }
+
     targetPos.current.set(...cfg.pos)
     targetLook.current.set(...cfg.look)
     if (calm) {
       camera.position.set(...cfg.pos)
       camera.lookAt(...cfg.look)
     }
-  }, [activeDecisionId, silenceActive, calm, camera])
+  }, [activeDecisionId, cameraPerspective, silenceActive, calm, camera])
 
   useFrame((_, delta) => {
     if (calm) return
-    const alpha = Math.min(1, delta * 2.6)
+    const alpha = Math.min(1, delta * 3.0)
     camera.position.lerp(targetPos.current, alpha)
     currentLook.current.lerp(targetLook.current, alpha)
     camera.lookAt(currentLook.current)
@@ -298,6 +323,7 @@ function InteriorCameraRig({
 function InteriorSceneWorld({
   phase,
   scenarioId = 'fire',
+  cameraPerspective = '3rd',
   hazardLevel,
   activeDecisionId,
   lastInitiativeTarget,
@@ -308,12 +334,17 @@ function InteriorSceneWorld({
   const hazeStrength = isSilence ? 0 : Math.max(0, Math.min(1, (hazardLevel - 0.14) / 0.8))
   const waterRef = useRef<Mesh | null>(null)
   const floorGroupRef = useRef<Group | null>(null)
+  const doorRef = useRef<Group | null>(null)
 
-  useFrame((state) => {
+  useFrame((state, delta) => {
+    if (doorRef.current) {
+      const targetRot = lastInitiativeTarget === 'corridor-door' ? -Math.PI / 3.2 : 0
+      doorRef.current.rotation.y += (targetRot - doorRef.current.rotation.y) * Math.min(1, delta * 6)
+    }
     if (calm || isSilence) return
     const t = state.clock.getElapsedTime()
     if (scenarioId === 'flood' && waterRef.current) {
-      waterRef.current.position.y = 0.02 + hazeStrength * 0.36 + Math.sin(t * 2.0) * 0.012
+      waterRef.current.position.y = 0.02 + hazeStrength * 0.42 + Math.sin(t * 2.0) * 0.014
     }
     if (scenarioId === 'earthquake' && floorGroupRef.current) {
       const amp = 0.018 * hazeStrength
@@ -338,6 +369,7 @@ function InteriorSceneWorld({
     <>
       <InteriorCameraRig
         activeDecisionId={activeDecisionId}
+        cameraPerspective={cameraPerspective}
         silenceActive={isSilence}
         calm={calm}
       />
@@ -491,29 +523,31 @@ function InteriorSceneWorld({
         ))}
       </group>
 
-      {/* Corridor Fire Door with vision glass & push bar */}
+      {/* Corridor Fire Door with vision glass & push bar (swings open on click) */}
       <group
-        position={[-0.35, 0, 0.42]}
+        position={[-0.92, 0, 0.42]}
         onClick={(e) => {
           e.stopPropagation()
           onHotspotActivate('corridor-door')
         }}
       >
-        <mesh position={[0, 1.0, 0]} castShadow>
-          <boxGeometry args={[1.15, 1.95, 0.1]} />
-          <meshStandardMaterial
-            color={lastInitiativeTarget === 'corridor-door' ? '#4A6FA5' : '#94A3B8'}
-            roughness={0.4}
-          />
-        </mesh>
-        <mesh position={[0.22, 1.32, 0.06]}>
-          <planeGeometry args={[0.24, 0.56]} />
-          <meshPhysicalMaterial color="#BAE6FD" transparent opacity={0.55} roughness={0.1} />
-        </mesh>
-        <mesh position={[0, 0.95, 0.07]}>
-          <boxGeometry args={[0.8, 0.06, 0.04]} />
-          <meshStandardMaterial color="#CBD5E1" metalness={0.7} roughness={0.25} />
-        </mesh>
+        <group ref={doorRef}>
+          <mesh position={[0.57, 1.0, 0]} castShadow>
+            <boxGeometry args={[1.15, 1.95, 0.1]} />
+            <meshStandardMaterial
+              color={lastInitiativeTarget === 'corridor-door' ? '#4A6FA5' : '#94A3B8'}
+              roughness={0.4}
+            />
+          </mesh>
+          <mesh position={[0.79, 1.32, 0.06]}>
+            <planeGeometry args={[0.24, 0.56]} />
+            <meshPhysicalMaterial color="#BAE6FD" transparent opacity={0.55} roughness={0.1} />
+          </mesh>
+          <mesh position={[0.57, 0.95, 0.07]}>
+            <boxGeometry args={[0.8, 0.06, 0.04]} />
+            <meshStandardMaterial color="#CBD5E1" metalness={0.7} roughness={0.25} />
+          </mesh>
+        </group>
       </group>
 
       {/* Manual Alarm Pull Station */}
@@ -623,7 +657,7 @@ function InteriorSceneWorld({
       )}
       </group>
 
-      {!calm && (
+      {!calm && cameraPerspective === '3rd' && (
         <OrbitControls
           enablePan={false}
           enableZoom

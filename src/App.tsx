@@ -13,6 +13,8 @@ const IncidentReport = lazy(() => import('./Report/IncidentReport'))
 export function App() {
   useCalm()
   const phase = useSimStore((s) => s.phase)
+  const scenarioId = useSimStore((s) => s.scenarioId)
+  const cameraPerspective = useSimStore((s) => s.cameraPerspective)
   const hazardLevel = useSimStore((s) => s.hazardLevel)
   const [assetsReady, setAssetsReady] = useState(false)
 
@@ -37,6 +39,8 @@ export function App() {
           cameraSlot={
             <CityScene
               mode="camera2"
+              scenarioId={scenarioId}
+              perspective={cameraPerspective}
               hazardLevel={hazardLevel}
               silenceActive={phase === 'silence'}
             />
