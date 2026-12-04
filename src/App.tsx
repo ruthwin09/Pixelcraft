@@ -1,4 +1,4 @@
-import { Suspense, lazy, useState } from 'react'
+import { Suspense, lazy, useEffect, useState } from 'react'
 import { motion } from 'motion/react'
 import { Motion } from './a11y/Motion'
 import { useCalm } from './a11y/useCalm'
@@ -15,6 +15,12 @@ export function App() {
   const phase = useSimStore((s) => s.phase)
   const hazardLevel = useSimStore((s) => s.hazardLevel)
   const [assetsReady, setAssetsReady] = useState(false)
+
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      window.scrollTo({ top: 0, behavior: 'auto' })
+    }
+  }, [phase])
 
   const screenKey = phase === 'silence' || phase === 'live' ? 'run' : phase
 

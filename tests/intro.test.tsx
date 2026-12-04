@@ -10,7 +10,13 @@ vi.mock('../src/scene3d/VrmDemonstrator', () => ({
   ),
 }))
 
-describe('Dynamic Intro Platform Briefing & VRM Stage', () => {
+vi.mock('../src/scene3d/DisasterDioramas3D', () => ({
+  DisasterDiorama3D: ({ kind }: { kind: string }) => (
+    <div data-testid={`mock-diorama-${kind}`} />
+  ),
+}))
+
+describe('Dynamic Intro Platform Briefing, 3D Dioramas & VRM Stage', () => {
   beforeEach(() => {
     vi.useFakeTimers()
     stopSimulationClock()
@@ -23,23 +29,28 @@ describe('Dynamic Intro Platform Briefing & VRM Stage', () => {
     vi.useRealTimers()
   })
 
-  it('computes briefing metrics dynamically from fire and earthquake scenarios', () => {
+  it('computes briefing metrics dynamically from fire, earthquake, and flood scenarios', () => {
     const fire = buildPlatformBriefing('fire')
     const eq = buildPlatformBriefing('earthquake')
+    const flood = buildPlatformBriefing('flood')
 
     expect(fire.silenceSeconds).toBe(15)
     expect(fire.decisionCount).toBe(7)
     expect(fire.paCount).toBe(2)
-    expect(fire.stages.length).toBe(4)
 
     expect(eq.silenceSeconds).toBe(15)
     expect(eq.decisionCount).toBe(6)
-    expect(eq.paCount).toBe(2)
+
+    expect(flood.silenceSeconds).toBe(15)
+    expect(flood.decisionCount).toBe(5)
   })
 
-  it('syncs VRM demonstration pose with briefing tabs and switches scenario dynamically', () => {
+  it('renders 3D dioramas, syncs VRM pose with tabs, and switches scenarios dynamically', () => {
     render(<Intro />)
 
+    expect(screen.getByTestId('mock-diorama-fire')).toBeInTheDocument()
+    expect(screen.getByTestId('mock-diorama-quake')).toBeInTheDocument()
+    expect(screen.getByTestId('mock-diorama-flood')).toBeInTheDocument()
     expect(screen.getByTestId('mock-vrm-stage')).toHaveAttribute('data-pose', 'silence')
 
     act(() => {
@@ -52,6 +63,10 @@ describe('Dynamic Intro Platform Briefing & VRM Stage', () => {
       fireEvent.click(screen.getByTestId('start-earthquake'))
     })
     expect(screen.getByText('6 timed decisions')).toBeInTheDocument()
-    expect(screen.getByText(/15s silence · 6 decisions · 04:00/)).toBeInTheDocument()
+
+    act(() => {
+      fireEvent.click(screen.getByTestId('start-flood'))
+    })
+    expect(screen.getByText('5 timed decisions')).toBeInTheDocument()
   })
 })

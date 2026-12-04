@@ -1,6 +1,6 @@
 export type Phase = 'intro' | 'silence' | 'live' | 'report'
 
-export type ScenarioId = 'fire' | 'earthquake'
+export type ScenarioId = 'fire' | 'earthquake' | 'flood'
 
 export interface LogEntry {
   id: string

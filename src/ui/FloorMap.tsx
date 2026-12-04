@@ -99,6 +99,7 @@ export function FloorMap() {
           <>
             <Floor4Interior3D
               phase={phase}
+              scenarioId={scenarioId}
               hazardLevel={hazardLevel}
               activeDecisionId={activeDecision?.definition.id ?? null}
               lastInitiativeTarget={lastInitiativeTarget}

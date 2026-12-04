@@ -1,11 +1,14 @@
 import { FIRE_SCENARIO } from '../scenarios/fire'
 import { EARTHQUAKE_SCENARIO } from '../scenarios/earthquake'
+import { FLOOD_SCENARIO } from '../scenarios/flood'
 import type { ScenarioDefinition, TimelineEvent } from '../scenarios/types'
 import type { ScenarioId } from './hidden'
 import { TOTAL_RUN_DURATION_MS } from './clock'
 
 export function getScenario(id: ScenarioId): ScenarioDefinition {
-  return id === 'earthquake' ? EARTHQUAKE_SCENARIO : FIRE_SCENARIO
+  if (id === 'earthquake') return EARTHQUAKE_SCENARIO
+  if (id === 'flood') return FLOOD_SCENARIO
+  return FIRE_SCENARIO
 }
 
 export function getDueEvents(

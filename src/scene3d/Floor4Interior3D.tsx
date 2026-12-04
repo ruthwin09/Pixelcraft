@@ -13,6 +13,7 @@ import { useCalm } from '../a11y/useCalm'
 
 interface Floor4Interior3DProps {
   phase: 'intro' | 'silence' | 'live' | 'report'
+  scenarioId?: 'fire' | 'earthquake' | 'flood'
   hazardLevel: number
   activeDecisionId: string | null
   lastInitiativeTarget: string | null
@@ -296,6 +297,7 @@ function InteriorCameraRig({
 
 function InteriorSceneWorld({
   phase,
+  scenarioId = 'fire',
   hazardLevel,
   activeDecisionId,
   lastInitiativeTarget,
@@ -304,6 +306,23 @@ function InteriorSceneWorld({
 }: Floor4Interior3DProps & { calm: boolean }) {
   const isSilence = phase === 'silence'
   const hazeStrength = isSilence ? 0 : Math.max(0, Math.min(1, (hazardLevel - 0.14) / 0.8))
+  const waterRef = useRef<Mesh | null>(null)
+  const floorGroupRef = useRef<Group | null>(null)
+
+  useFrame((state) => {
+    if (calm || isSilence) return
+    const t = state.clock.getElapsedTime()
+    if (scenarioId === 'flood' && waterRef.current) {
+      waterRef.current.position.y = 0.02 + hazeStrength * 0.36 + Math.sin(t * 2.0) * 0.012
+    }
+    if (scenarioId === 'earthquake' && floorGroupRef.current) {
+      const amp = 0.018 * hazeStrength
+      floorGroupRef.current.position.x = Math.sin(t * 18) * amp
+      floorGroupRef.current.position.z = Math.cos(t * 15) * amp * 0.6
+    } else if (floorGroupRef.current) {
+      floorGroupRef.current.position.set(0, 0, 0)
+    }
+  })
 
   const carpetTex = useMemo(() => createCarpetTexture(), [])
   const oakTex = useMemo(() => createOakTexture(), [])
@@ -341,6 +360,7 @@ function InteriorSceneWorld({
       />
 
       {/* Carpet-tiled Floor 4 slab */}
+      <group ref={floorGroupRef}>
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0, 0]} receiveShadow>
         <planeGeometry args={[12.5, 8.6]} />
         <meshStandardMaterial
@@ -569,7 +589,7 @@ function InteriorSceneWorld({
 
       <AmbientDustMotes calm={calm} />
 
-      {hazeStrength > 0.02 && (
+      {scenarioId === 'fire' && hazeStrength > 0.02 && (
         <group position={[0, 1.45, -0.8]}>
           {[0, 1, 2].map((i) => (
             <mesh key={i} position={[i * 0.8 - 0.8, i * 0.18, 0]} rotation={[-Math.PI / 3, 0, 0]}>
@@ -584,6 +604,24 @@ function InteriorSceneWorld({
           ))}
         </group>
       )}
+
+      {scenarioId === 'flood' && hazeStrength > 0.02 && (
+        <mesh
+          ref={waterRef}
+          rotation={[-Math.PI / 2, 0, 0]}
+          position={[0, 0.02 + hazeStrength * 0.36, 0]}
+        >
+          <planeGeometry args={[12.3, 8.4]} />
+          <meshPhysicalMaterial
+            color="#3B82A6"
+            transparent
+            opacity={0.48}
+            roughness={0.12}
+            metalness={0.08}
+          />
+        </mesh>
+      )}
+      </group>
 
       {!calm && (
         <OrbitControls
