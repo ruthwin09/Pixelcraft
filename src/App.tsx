@@ -1,4 +1,6 @@
 import { Suspense, lazy, useState } from 'react'
+import { motion } from 'motion/react'
+import { Motion } from './a11y/Motion'
 import { useCalm } from './a11y/useCalm'
 import { useSimStore } from './engine/store'
 import { CityScene } from './scene3d/CityScene'
@@ -14,17 +16,14 @@ export function App() {
   const hazardLevel = useSimStore((s) => s.hazardLevel)
   const [assetsReady, setAssetsReady] = useState(false)
 
-  return (
+  const screenKey = phase === 'silence' || phase === 'live' ? 'run' : phase
+
+  const content = (
     <>
       {phase === 'intro' && (
         <Intro
           assetsReady={assetsReady}
-          backdrop={
-            <CityScene
-              mode="intro"
-              onReady={() => setAssetsReady(true)}
-            />
-          }
+          backdrop={<CityScene mode="intro" onReady={() => setAssetsReady(true)} />}
         />
       )}
       {(phase === 'silence' || phase === 'live') && (
@@ -49,6 +48,22 @@ export function App() {
           <IncidentReport />
         </Suspense>
       )}
+    </>
+  )
+
+  return (
+    <>
+      <Motion fallback={content}>
+        <motion.div
+          key={screenKey}
+          initial={{ opacity: 0.85 }}
+          animate={{ opacity: 1 }}
+          transition={{ duration: phase === 'report' ? 0.8 : 0.35, ease: 'easeOut' }}
+          className="min-h-screen"
+        >
+          {content}
+        </motion.div>
+      </Motion>
       <CreditsModal />
     </>
   )

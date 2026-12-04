@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { AnimatePresence } from 'motion/react'
+import { AnimatePresence, motion } from 'motion/react'
 import { Motion, MotionPanel } from '../a11y/Motion'
 import { useSimStore } from '../engine/store'
 
@@ -39,7 +39,7 @@ export function DecisionCard() {
             {activeDecision.definition.prompt}
           </p>
         </div>
-        <span className="shrink-0 rounded bg-[#F1F5F9] px-1.5 py-0.5 text-[11px] font-medium tabular-nums text-[#475569]">
+        <span className="shrink-0 rounded-md bg-[#F1F5F9] px-1.5 py-0.5 text-[11px] font-semibold tabular-nums text-[#475569]">
           {remainingWindowSec}s
         </span>
       </div>
@@ -50,15 +50,33 @@ export function DecisionCard() {
         }`}
       >
         {activeDecision.options.map((opt, idx) => (
-          <button
+          <Motion
             key={opt.id}
-            type="button"
-            data-testid={`decision-option-${idx}`}
-            onClick={() => chooseOption(opt.id)}
-            className="text-left rounded-lg border border-[#CBD5E1] bg-[#FAF6EE] px-2.5 py-1.5 text-xs font-medium text-[#1F2933] hover:border-[#4A6FA5] hover:bg-[#EDF3FA] transition-colors cursor-pointer leading-snug"
+            fallback={
+              <button
+                type="button"
+                data-testid={`decision-option-${idx}`}
+                onClick={() => chooseOption(opt.id)}
+                className="text-left rounded-lg border border-[#CBD5E1] bg-[#FAF6EE] px-2.5 py-1.5 text-xs font-medium text-[#1F2933] hover:border-[#4A6FA5] hover:bg-[#EDF3FA] cursor-pointer leading-snug"
+              >
+                {opt.label}
+              </button>
+            }
           >
-            {opt.label}
-          </button>
+            <motion.button
+              type="button"
+              data-testid={`decision-option-${idx}`}
+              onClick={() => chooseOption(opt.id)}
+              initial={{ opacity: 0, y: 4 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.22, delay: idx * 0.04, ease: 'easeOut' }}
+              whileHover={{ y: -1 }}
+              whileTap={{ scale: 0.99 }}
+              className="text-left rounded-lg border border-[#CBD5E1] bg-[#FAF6EE] px-2.5 py-1.5 text-xs font-medium text-[#1F2933] hover:border-[#4A6FA5] hover:bg-[#EDF3FA] hover:shadow-2xs transition-colors cursor-pointer leading-snug"
+            >
+              {opt.label}
+            </motion.button>
+          </Motion>
         ))}
       </div>
     </div>
@@ -66,12 +84,12 @@ export function DecisionCard() {
 
   return (
     <section
-      className="h-[224px] shrink-0 rounded-xl border border-[#D5CEC0] bg-white p-3 shadow-xs flex flex-col justify-between overflow-hidden"
+      className="h-[224px] shrink-0 rounded-xl border border-[#D5CEC0] bg-white p-3 shadow-sm flex flex-col justify-between overflow-hidden"
       aria-label="Action selection dock"
       data-testid="decision-dock"
     >
       {phase === 'silence' || !activeDecision ? (
-        <div className="h-full flex items-center justify-center text-xs text-[#64748B]">
+        <div className="h-full flex items-center justify-center text-xs text-[#475569]">
           {phase === 'silence' ? '' : 'No active prompt right now.'}
         </div>
       ) : (

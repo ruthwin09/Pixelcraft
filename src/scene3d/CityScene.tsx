@@ -130,41 +130,40 @@ function CameraRig({
 }) {
   const { camera } = useThree()
   const baseRef = useRef<[number, number, number]>([6.5, 5.8, 7.5])
+  const lookRef = useRef<[number, number, number]>([0, 0.9, -0.5])
 
   useEffect(() => {
     if (mode === 'intro') {
       baseRef.current = [7.5, 6.2, 8.2]
-      camera.position.set(7.5, 6.2, 8.2)
-      camera.lookAt(0, 0.9, -0.5)
+      lookRef.current = [0, 0.9, -0.5]
     } else if (mode === 'camera2') {
       baseRef.current = [3.9, 4.1, 3.6]
-      camera.position.set(3.9, 4.1, 3.6)
-      camera.lookAt(OFFICE_WORLD_POS.x, 1.3, OFFICE_WORLD_POS.z)
+      lookRef.current = [OFFICE_WORLD_POS.x, 1.3, OFFICE_WORLD_POS.z]
     } else {
-      // Report pull-back view showing office, roads, and assembly plaza
       baseRef.current = [6.2, 7.4, 9.6]
-      camera.position.set(6.2, 7.4, 9.6)
-      camera.lookAt(0, 0.5, 0.8)
+      lookRef.current = [0, 0.5, 0.8]
     }
-  }, [mode, camera])
+    if (calm || silenceActive) {
+      camera.position.set(...baseRef.current)
+      camera.lookAt(...lookRef.current)
+    }
+  }, [mode, camera, calm, silenceActive])
 
-  useFrame((state) => {
+  useFrame((state, delta) => {
     if (calm) return
     // During 15s silence (R3): only faintest ambient light/dust; no scripted camera motion
     if (mode === 'camera2' && silenceActive) return
     const t = state.clock.getElapsedTime()
     const [bx, by, bz] = baseRef.current
     const amp = mode === 'report' ? 0.35 : 0.25
-    camera.position.x = bx + Math.sin(t * 0.18) * amp
-    camera.position.y = by + Math.cos(t * 0.14) * 0.08
-    camera.position.z = bz + Math.cos(t * 0.18) * amp * 0.6
-    if (mode === 'camera2') {
-      camera.lookAt(OFFICE_WORLD_POS.x, 1.3, OFFICE_WORLD_POS.z)
-    } else if (mode === 'report') {
-      camera.lookAt(0, 0.5, 0.8)
-    } else {
-      camera.lookAt(0, 0.9, -0.5)
-    }
+    const tx = bx + Math.sin(t * 0.18) * amp
+    const ty = by + Math.cos(t * 0.14) * 0.08
+    const tz = bz + Math.cos(t * 0.18) * amp * 0.6
+    const alpha = Math.min(1, delta * 3.0)
+    camera.position.x += (tx - camera.position.x) * alpha
+    camera.position.y += (ty - camera.position.y) * alpha
+    camera.position.z += (tz - camera.position.z) * alpha
+    camera.lookAt(...lookRef.current)
   })
 
   return null
@@ -202,7 +201,20 @@ function CityWorld({
 
       {/* Section 8.4: one directional light plus hemisphere light */}
       <hemisphereLight args={['#EEF4FB', '#8C8270', 1.05]} />
-      <directionalLight position={[10, 14, 8]} intensity={1.45} color="#FFF8EB" />
+      <directionalLight
+        position={[10, 14, 8]}
+        intensity={1.5}
+        color="#FFF8EB"
+        castShadow
+        shadow-mapSize-width={1024}
+        shadow-mapSize-height={1024}
+      />
+
+      {/* Horizon ground pad for seamless depth */}
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.32, 0]} receiveShadow>
+        <circleGeometry args={[32, 48]} />
+        <meshStandardMaterial color={mode === 'report' ? '#131820' : '#C9D6C5'} roughness={0.95} />
+      </mesh>
 
       {/* Grass grid instances */}
       <InstancedTiles
@@ -320,6 +332,7 @@ export function CityScene({
     <SceneErrorBoundary fallback={fallbackBox}>
       <div className="h-full w-full" data-testid={`city-scene-${mode}`} data-frameloop={calm ? 'demand' : 'always'}>
         <Canvas
+          shadows
           dpr={[1, 1.5]}
           frameloop={calm ? 'demand' : 'always'}
           camera={{ fov: 42, near: 0.2, far: 120, position: [6.5, 5.8, 7.5] }}
