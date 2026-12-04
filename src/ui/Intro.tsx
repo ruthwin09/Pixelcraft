@@ -443,14 +443,27 @@ export function Intro({ backdrop, assetsReady = true }: IntroProps) {
                         {assetsReady ? `${briefing.silenceSeconds}s silence` : 'Loading 3D…'}
                       </span>
                     </div>
-                    <button
-                      type="button"
-                      onClick={() => startRun(selectedScenario)}
-                      data-testid="continue-sim"
-                      className="rounded-lg bg-[#1F2933] px-4 py-2 text-xs font-semibold text-[#F6F1E7] shadow-sm hover:bg-[#334155] hover:-translate-y-0.5 transition-all cursor-pointer"
-                    >
-                      Continue to Floor 4
-                    </button>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          toggleLiveConsequences(true)
+                          startRun(selectedScenario)
+                        }}
+                        data-testid="start-live-guided"
+                        className="rounded-lg bg-[#4A6FA5] px-3.5 py-2 text-xs font-semibold text-white shadow-sm hover:bg-[#3A5A88] hover:-translate-y-0.5 transition-all cursor-pointer"
+                      >
+                        Start with Live 3D Guide
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => startRun(selectedScenario)}
+                        data-testid="continue-sim"
+                        className="rounded-lg bg-[#1F2933] px-3.5 py-2 text-xs font-semibold text-[#F6F1E7] shadow-sm hover:bg-[#334155] hover:-translate-y-0.5 transition-all cursor-pointer"
+                      >
+                        Continue to Floor 4
+                      </button>
+                    </div>
                   </div>
                 </div>
               </div>

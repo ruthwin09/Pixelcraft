@@ -100,6 +100,78 @@ function writeStorage(key: string, value: string): void {
 
 export type CameraPerspective = '1st' | '2nd' | '3rd'
 
+export type OutcomeSeverity = 'idle' | 'good' | 'caution' | 'critical'
+
+export type ConsequenceTag =
+  | 'safe-alert'
+  | 'used-lift'
+  | 'stayed-put'
+  | 'went-back'
+  | 'ignored-haris'
+  | 'panicked'
+  | 'door-checked'
+  | 'evacuated'
+
+export interface DecisionOutcomeSnapshot {
+  decisionId: string
+  optionId: string
+  severity: OutcomeSeverity
+  headline: string
+  detail: string
+  consequenceTag: ConsequenceTag
+  atMs: number
+}
+
+function deriveOutcomeSnapshot(
+  def: DecisionDefinition,
+  chosen: DecisionOption,
+  atMs: number,
+): DecisionOutcomeSnapshot {
+  const { effect } = chosen
+  const exp = effect.exposure ?? 0
+  const isCritical =
+    Boolean(effect.usedLift) ||
+    Boolean(effect.wentBackForItems) ||
+    (effect.followedFalseAuthority ?? 0) > 0 ||
+    exp >= 16
+  const severity: OutcomeSeverity = isCritical ? 'critical' : exp <= 6 ? 'good' : 'caution'
+
+  let consequenceTag: ConsequenceTag = 'evacuated'
+  if (effect.usedLift) consequenceTag = 'used-lift'
+  else if (effect.wentBackForItems) consequenceTag = 'went-back'
+  else if ((effect.followedFalseAuthority ?? 0) > 0) consequenceTag = 'stayed-put'
+  else if (effect.harisStatus === 'ignored') consequenceTag = 'ignored-haris'
+  else if (effect.checkedDoor) consequenceTag = 'door-checked'
+  else if (effect.alerted && effect.alerted.length > 0) consequenceTag = 'safe-alert'
+  else if (isCritical) consequenceTag = 'panicked'
+
+  const headline =
+    severity === 'good'
+      ? 'Protective Action Taken'
+      : severity === 'caution'
+        ? 'Delayed / Moderate Exposure'
+        : 'Wrong Call — Occupant Panic Rising'
+
+  return {
+    decisionId: def.id,
+    optionId: chosen.id,
+    severity,
+    headline,
+    detail: chosen.whatItCost,
+    consequenceTag,
+    atMs,
+  }
+}
+
+function computeFloorPanic(hidden: Hidden, hazardLevel: number): number {
+  let panic = Math.max(0, (hazardLevel - 0.12) * 0.42)
+  panic += Math.min(0.48, hidden.exposure / 75)
+  if (hidden.usedLift) panic += 0.22
+  if (hidden.wentBackForItems) panic += 0.16
+  panic += hidden.followedFalseAuthority * 0.12
+  return Math.max(0, Math.min(1, panic))
+}
+
 export interface SimStore {
   phase: Phase
   scenarioId: ScenarioId
@@ -113,6 +185,8 @@ export interface SimStore {
   liveConsequences: boolean
   cameraPerspective: CameraPerspective
   hazardLevel: number
+  floorPanicLevel: number
+  lastOutcome: DecisionOutcomeSnapshot | null
   log: LogEntry[]
   hidden: Hidden
   feed: FeedMessage[]
@@ -168,6 +242,8 @@ export const useSimStore = create<SimStore>((set, get) => ({
   liveConsequences: false,
   cameraPerspective: '3rd',
   hazardLevel: 0.08,
+  floorPanicLevel: 0,
+  lastOutcome: null,
   log: [],
   hidden: createInitialHidden(),
   feed: [],
@@ -196,6 +272,8 @@ export const useSimStore = create<SimStore>((set, get) => ({
       seed: nextSeed,
       runNumber: nextRun,
       hazardLevel: computeEnvironmentHazard(0),
+      floorPanicLevel: 0,
+      lastOutcome: null,
       log: [],
       hidden: createInitialHidden(),
       feed: [],
@@ -225,6 +303,8 @@ export const useSimStore = create<SimStore>((set, get) => ({
       startedAt: -1,
       elapsedMs: 0,
       hazardLevel: 0.08,
+      floorPanicLevel: 0,
+      lastOutcome: null,
       log: [],
       hidden: createInitialHidden(),
       feed: [],
@@ -254,6 +334,7 @@ export const useSimStore = create<SimStore>((set, get) => ({
     const firedSet = new Set(state.firedEventIds)
     let nextCaption = state.latestAmbientCaption
     let nextHarisCue = state.harisCueVisible
+    let nextOutcome = state.lastOutcome
 
     // Leaving silence at exactly 15,000 ms (R3, R4)
     if (state.phase === 'silence' && elapsed >= SILENCE_DURATION_MS) {
@@ -276,6 +357,15 @@ export const useSimStore = create<SimStore>((set, get) => ({
         },
       ]
       nextHidden = applyHiddenDelta(nextHidden, def.noResponseEffect)
+      nextOutcome = {
+        decisionId: def.id,
+        optionId: 'no_response',
+        severity: 'critical',
+        headline: 'Hesitation — No Response Logged',
+        detail: def.noResponseSummary.whatItCost,
+        consequenceTag: 'panicked',
+        atMs: elapsed,
+      }
       nextActive = null
     }
 
@@ -351,6 +441,8 @@ export const useSimStore = create<SimStore>((set, get) => ({
       phase: nextPhase,
       elapsedMs: Math.min(elapsed, TOTAL_RUN_DURATION_MS),
       hazardLevel: hazard,
+      floorPanicLevel: computeFloorPanic(nextHidden, hazard),
+      lastOutcome: nextOutcome,
       hidden: nextHidden,
       log: nextLog,
       feed: nextFeed,
@@ -442,6 +534,7 @@ export const useSimStore = create<SimStore>((set, get) => ({
     ]
 
     const nextHidden = applyHiddenDelta(state.hidden, chosen.effect)
+    const outcome = deriveOutcomeSnapshot(definition, chosen, elapsed)
     const ackText = state.liveConsequences
       ? chosen.whatItCost
       : getNeutralAcknowledgement(state.ackRotation)
@@ -450,6 +543,8 @@ export const useSimStore = create<SimStore>((set, get) => ({
     set({
       log: nextLog,
       hidden: nextHidden,
+      floorPanicLevel: computeFloorPanic(nextHidden, state.hazardLevel),
+      lastOutcome: outcome,
       activeDecision: null,
       dismissingDecisionId: definition.id,
       ackRotation: state.ackRotation + 1,

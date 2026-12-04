@@ -54,4 +54,31 @@ describe('1st/2nd/3rd Person Camera & Live Consequence Mode', () => {
     const ack = screen.getByTestId('neutral-ack').textContent ?? ''
     expect(ack.length).toBeGreaterThan(10)
   })
+
+  it('renders left VRM live companion and updates outcome panic state on critical decision', () => {
+    act(() => {
+      useSimStore.getState().toggleLiveConsequences(true)
+      useSimStore.getState().startRun('fire', 777)
+      vi.advanceTimersByTime(55_000)
+    })
+
+    render(<Portal />)
+    expect(screen.getByTestId('vrm-live-companion')).toBeInTheDocument()
+
+    // Choose critical "Take the lift with Dev" option in D2
+    const active = useSimStore.getState().activeDecision
+    const liftOpt = active?.options.find((o) => o.effect.usedLift)
+    expect(liftOpt).toBeDefined()
+
+    act(() => {
+      useSimStore.getState().chooseOption(liftOpt!.id)
+    })
+
+    const state = useSimStore.getState()
+    expect(state.lastOutcome?.severity).toBe('critical')
+    expect(state.lastOutcome?.consequenceTag).toBe('used-lift')
+    expect(state.floorPanicLevel).toBeGreaterThanOrEqual(0.45)
+    expect(screen.getByTestId('vrm-outcome-card')).toHaveTextContent('Wrong Call')
+    expect(screen.getByTestId('vrm-live-response')).toHaveTextContent('sprinting back toward stairs')
+  })
 })

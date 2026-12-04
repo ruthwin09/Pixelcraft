@@ -5,10 +5,19 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { VRM, VRMExpressionPresetName, VRMHumanBoneName, VRMLoaderPlugin, VRMUtils } from '@pixiv/three-vrm'
 import { useCalm } from '../a11y/useCalm'
 import type { DemoPose } from '../engine/introBriefing'
+import { useSimStore } from '../engine/store'
+
+export type VrmPose =
+  | DemoPose
+  | 'office-idle'
+  | 'live-listen'
+  | 'live-approve'
+  | 'live-caution'
+  | 'live-panic'
 
 const VRM_MODEL_URL = '/models/human/victoria-jeans.vrm'
 
-function applyPose(vrm: VRM, pose: DemoPose | 'office-idle', t: number, calm: boolean) {
+function applyPose(vrm: VRM, pose: VrmPose, t: number, calm: boolean, speaking = false) {
   const h = vrm.humanoid
   if (!h) return
 
@@ -22,23 +31,42 @@ function applyPose(vrm: VRM, pose: DemoPose | 'office-idle', t: number, calm: bo
   const sway = calm ? 0 : Math.sin(t * 1.4)
   const breath = calm ? 0 : Math.sin(t * 2.1) * 0.02
 
-  if (pose === 'silence') {
+  if (pose === 'silence' || pose === 'live-listen') {
     // Attentive upright stance, arms relaxed at sides, subtle scanning head movement
-    setRot(VRMHumanBoneName.Spine, breath, 0, 0)
+    setRot(VRMHumanBoneName.Spine, breath + 0.02, 0, 0)
     setRot(VRMHumanBoneName.Chest, breath * 0.6, 0, 0)
-    setRot(VRMHumanBoneName.Head, 0.03, calm ? 0.14 : Math.sin(t * 0.85) * 0.28, 0)
-    setRot(VRMHumanBoneName.LeftUpperArm, 0.06, 0, -1.24)
-    setRot(VRMHumanBoneName.LeftLowerArm, 0, 0.18, -0.1)
-    setRot(VRMHumanBoneName.RightUpperArm, 0.06, 0, 1.24)
-    setRot(VRMHumanBoneName.RightLowerArm, 0, -0.18, 0.1)
-  } else if (pose === 'authority') {
-    // Listening / questioning gesture: right hand raised gently near chest, slight head tilt
-    setRot(VRMHumanBoneName.Spine, 0.02 + breath, -0.06, 0)
-    setRot(VRMHumanBoneName.Head, 0.05, calm ? -0.12 : Math.sin(t * 1.1) * 0.16, -0.06)
-    setRot(VRMHumanBoneName.LeftUpperArm, 0.08, 0, -1.22)
+    setRot(VRMHumanBoneName.Head, 0.03, calm ? 0.12 : Math.sin(t * 0.95) * 0.24, 0)
+    setRot(VRMHumanBoneName.LeftUpperArm, 0.08, 0, -1.24)
     setRot(VRMHumanBoneName.LeftLowerArm, 0, 0.2, -0.1)
-    setRot(VRMHumanBoneName.RightUpperArm, 0.35 + sway * 0.04, -0.25, 0.85)
-    setRot(VRMHumanBoneName.RightLowerArm, 0.45, -0.95, 0.35)
+    setRot(VRMHumanBoneName.RightUpperArm, 0.08, 0, 1.24)
+    setRot(VRMHumanBoneName.RightLowerArm, 0, -0.2, 0.1)
+  } else if (pose === 'live-approve') {
+    // Encouraging nod & open palm guiding toward safe route
+    const nod = calm ? 0.04 : Math.sin(t * 2.8) * 0.07
+    setRot(VRMHumanBoneName.Spine, 0.02 + breath, -0.08, 0)
+    setRot(VRMHumanBoneName.Head, nod, 0.08 + sway * 0.08, 0.04)
+    setRot(VRMHumanBoneName.LeftUpperArm, 0.28, 0.15, -0.82 + sway * 0.05)
+    setRot(VRMHumanBoneName.LeftLowerArm, 0.3, 0.55, -0.22)
+    setRot(VRMHumanBoneName.RightUpperArm, 0.1, 0, 1.2)
+    setRot(VRMHumanBoneName.RightLowerArm, 0, -0.25, 0.1)
+  } else if (pose === 'live-caution' || pose === 'authority') {
+    // Focused warning gesture: right hand raised gently near chest, slight head tilt
+    setRot(VRMHumanBoneName.Spine, 0.03 + breath, -0.06, 0)
+    setRot(VRMHumanBoneName.Head, 0.05, calm ? -0.12 : Math.sin(t * 1.2) * 0.18, -0.06)
+    setRot(VRMHumanBoneName.LeftUpperArm, 0.1, 0, -1.2)
+    setRot(VRMHumanBoneName.LeftLowerArm, 0, 0.22, -0.1)
+    setRot(VRMHumanBoneName.RightUpperArm, 0.42 + sway * 0.05, -0.25, 0.82)
+    setRot(VRMHumanBoneName.RightLowerArm, 0.5, -0.95, 0.35)
+  } else if (pose === 'live-panic') {
+    // Urgent reaction pose: arms raised shielding / signaling urgency, brisk concerned head shake
+    const urgentWave = calm ? 0 : Math.sin(t * 4.2) * 0.18
+    setRot(VRMHumanBoneName.Spine, 0.06 + breath * 1.5, calm ? 0 : Math.sin(t * 2.2) * 0.08, 0)
+    setRot(VRMHumanBoneName.Chest, 0.04, 0, 0)
+    setRot(VRMHumanBoneName.Head, -0.04, calm ? -0.14 : Math.sin(t * 3.1) * 0.22, -0.05)
+    setRot(VRMHumanBoneName.LeftUpperArm, 0.58 + urgentWave * 0.5, 0.22, -0.68)
+    setRot(VRMHumanBoneName.LeftLowerArm, 0.55, 0.72, -0.35)
+    setRot(VRMHumanBoneName.RightUpperArm, 0.62 - urgentWave * 0.5, -0.24, 0.66)
+    setRot(VRMHumanBoneName.RightLowerArm, 0.58, -0.78, 0.35)
   } else if (pose === 'neutral') {
     // Composed neutral presentation stance
     setRot(VRMHumanBoneName.Spine, breath, 0, 0)
@@ -63,29 +91,55 @@ function applyPose(vrm: VRM, pose: DemoPose | 'office-idle', t: number, calm: bo
     setRot(VRMHumanBoneName.RightUpperArm, 0.06, 0, 1.24)
   }
 
-  // Periodic natural eye blink
+  // Facial expressions + subtle blink + responsive mouth motion while speaking
   if (vrm.expressionManager) {
     const blinkCycle = calm ? 1 : Math.abs(Math.sin(t * 0.65))
     const blinkVal = blinkCycle < 0.06 ? 1 : 0
     vrm.expressionManager.setValue(VRMExpressionPresetName.Blink, blinkVal)
+    vrm.expressionManager.setValue(VRMExpressionPresetName.Happy, pose === 'live-approve' ? 0.55 : 0)
+    vrm.expressionManager.setValue(VRMExpressionPresetName.Sad, pose === 'live-panic' ? 0.45 : 0)
+    vrm.expressionManager.setValue(VRMExpressionPresetName.Surprised, pose === 'live-panic' ? 0.38 : 0)
     vrm.expressionManager.setValue(
       VRMExpressionPresetName.Neutral,
-      pose === 'neutral' ? 0.6 : 0.25,
+      pose === 'neutral' ? 0.6 : pose === 'live-panic' || pose === 'live-approve' ? 0.1 : 0.28,
     )
+    const mouthVal = speaking && !calm ? Math.max(0, Math.sin(t * 11.5) * 0.45 + 0.15) : 0
+    vrm.expressionManager.setValue(VRMExpressionPresetName.Aa, mouthVal)
   }
+}
+
+function resolveLivePoseFromStore(): { pose: VrmPose; speaking: boolean } {
+  const s = useSimStore.getState()
+  if (s.phase === 'silence') {
+    return { pose: 'live-listen', speaking: false }
+  }
+  const outcome = s.lastOutcome
+  const recentFeedback = outcome ? s.elapsedMs - outcome.atMs < 7500 : false
+  if (outcome?.severity === 'critical' || s.floorPanicLevel >= 0.52) {
+    return { pose: 'live-panic', speaking: recentFeedback }
+  }
+  if (outcome?.severity === 'caution') {
+    return { pose: 'live-caution', speaking: recentFeedback }
+  }
+  if (outcome?.severity === 'good') {
+    return { pose: 'live-approve', speaking: recentFeedback }
+  }
+  return { pose: s.activeDecision ? 'live-caution' : 'live-listen', speaking: Boolean(s.activeDecision) }
 }
 
 export function VrmHumanoidMesh({
   pose,
   calm,
   frozen = false,
+  liveStoreSync = false,
   position = [0, 0, 0],
   rotationY = 0,
   scale = 1,
 }: {
-  pose: DemoPose | 'office-idle'
+  pose: VrmPose
   calm: boolean
   frozen?: boolean
+  liveStoreSync?: boolean
   position?: [number, number, number]
   rotationY?: number
   scale?: number
@@ -137,14 +191,16 @@ export function VrmHumanoidMesh({
 
   useEffect(() => {
     if (!vrm) return
-    applyPose(vrm, pose, timeRef.current, calm || frozen)
+    const resolved = liveStoreSync ? resolveLivePoseFromStore() : { pose, speaking: false }
+    applyPose(vrm, resolved.pose, timeRef.current, calm || frozen, resolved.speaking)
     vrm.update(0)
-  }, [vrm, pose, calm, frozen])
+  }, [vrm, pose, calm, frozen, liveStoreSync])
 
   useFrame((_, delta) => {
     if (!vrm || calm || frozen) return
     timeRef.current += delta
-    applyPose(vrm, pose, timeRef.current, false)
+    const resolved = liveStoreSync ? resolveLivePoseFromStore() : { pose, speaking: false }
+    applyPose(vrm, resolved.pose, timeRef.current, false, resolved.speaking)
     vrm.update(delta)
   })
 

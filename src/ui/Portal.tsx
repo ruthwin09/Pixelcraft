@@ -5,6 +5,7 @@ import { Chat } from './Chat'
 import { DecisionCard } from './DecisionCard'
 import { FloorMap } from './FloorMap'
 import { Hud } from './Hud'
+import { VrmLiveCompanion } from './VrmLiveCompanion'
 
 interface PortalProps {
   cameraSlot?: ReactNode
@@ -26,16 +27,19 @@ export function Portal({ cameraSlot }: PortalProps) {
     >
       <Hud />
 
-      <main className="flex-1 min-h-0 p-3 grid grid-cols-12 gap-3 overflow-hidden">
-        {/* Left 58% -> 7 of 12 cols */}
-        <div className="col-span-7 min-h-0 h-full">
-          <FloorMap />
+      <main className="flex-1 min-h-0 p-2.5 grid grid-cols-12 gap-2.5 overflow-hidden">
+        {/* Left 66% (8 cols): Left-edge Live 3D VRM Girl + Upgraded 3D Floor 4 Interior */}
+        <div className="col-span-8 min-h-0 h-full flex gap-2.5 overflow-hidden">
+          <VrmLiveCompanion />
+          <div className="flex-1 min-w-0 h-full">
+            <FloorMap />
+          </div>
         </div>
 
-        {/* Right 42% -> 5 of 12 cols: Camera 2 (16:9) + Chat + Decision Dock */}
-        <div className="col-span-5 min-h-0 h-full flex flex-col gap-2.5 overflow-hidden">
+        {/* Right 34% (4 cols): Camera 2 (16:9) + Chat + Decision Dock */}
+        <div className="col-span-4 min-h-0 h-full flex flex-col gap-2 overflow-hidden">
           <div
-            className="w-full aspect-video max-h-[clamp(115px,24vh,210px)] shrink-0 rounded-xl border border-[#D5CEC0] bg-[#E8E2D5] overflow-hidden relative"
+            className="w-full aspect-video max-h-[clamp(110px,22vh,178px)] shrink-0 rounded-xl border border-[#D5CEC0] bg-[#E8E2D5] overflow-hidden relative"
             aria-label="Exterior Camera 2 feed"
           >
             {cameraSlot ?? (

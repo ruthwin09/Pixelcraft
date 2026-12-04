@@ -45,8 +45,8 @@ export function DecisionCard() {
       </div>
 
       <div
-        className={`grid gap-1.5 mt-2 ${
-          activeDecision.options.length <= 2 ? 'grid-cols-1' : 'grid-cols-2'
+        className={`grid gap-1.5 mt-1.5 overflow-y-auto pr-0.5 ${
+          activeDecision.options.length <= 3 ? 'grid-cols-1' : 'grid-cols-2'
         }`}
       >
         {activeDecision.options.map((opt, idx) => (
@@ -84,7 +84,7 @@ export function DecisionCard() {
 
   return (
     <section
-      className="h-[clamp(150px,27vh,224px)] shrink-0 rounded-xl border border-[#D5CEC0] bg-white p-3 shadow-sm flex flex-col justify-between overflow-hidden"
+      className="h-[clamp(172px,29vh,232px)] shrink-0 rounded-xl border border-[#D5CEC0] bg-white p-2.5 shadow-sm flex flex-col justify-between overflow-hidden"
       aria-label="Action selection dock"
       data-testid="decision-dock"
     >
@@ -98,10 +98,10 @@ export function DecisionCard() {
             <MotionPanel
               key={activeDecision.definition.id}
               className="h-full"
-              initial={{ opacity: 0, y: 6 }}
+              initial={{ opacity: 0.85, y: 4 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0 }}
-              transition={{ duration: 0.3, ease: 'easeOut' }}
+              transition={{ duration: 0.18, ease: 'easeOut' }}
             >
               {cardBody}
             </MotionPanel>
