@@ -1,0 +1,344 @@
+import { Component, Suspense, useEffect, useMemo, useRef, type ReactNode } from 'react'
+import { Canvas, useFrame, useThree } from '@react-three/fiber'
+import { Instance, Instances, useGLTF } from '@react-three/drei'
+import { Mesh, type BufferGeometry, type Material } from 'three'
+import { useCalm } from '../a11y/useCalm'
+import { Haze } from './Haze'
+import {
+  FIRE_STATION_WORLD_POS,
+  NEIGHBOUR_WORLD_POS,
+  OFFICE_WORLD_POS,
+  PLAZA_WORLD_POS,
+  SHRUB_POSITIONS,
+  TREE_POSITIONS,
+  getGrassPlacements,
+  getRoadPlacements,
+} from './layout'
+import { PathLines } from './PathLines'
+import { Responders } from './Responders'
+
+export type CitySceneMode = 'intro' | 'camera2' | 'report'
+
+interface CitySceneProps {
+  mode: CitySceneMode
+  hazardLevel?: number
+  silenceActive?: boolean
+  evacuatedCount?: number
+  onReady?: () => void
+}
+
+const MODELS = {
+  office: '/models/city/comercial/escritorio.glb',
+  neighbourHigh: '/models/city/residencial/predio_alto.glb',
+  apartments: '/models/city/residencial/predio_apartamentos.glb',
+  fireStation: '/models/city/publicos/bombeiros.glb',
+  hospital: '/models/city/publicos/hospital.glb',
+  plaza: '/models/city/ruas/praca.glb',
+  parking: '/models/city/ruas/estacionamento.glb',
+  sidewalk: '/models/city/ruas/calcada.glb',
+  grass: '/models/city/terreno/grama.glb',
+  roadStraight: '/models/city/ruas/asfalto_reta.glb',
+  roadCurve: '/models/city/ruas/asfalto_curva.glb',
+  roadT: '/models/city/ruas/asfalto_t.glb',
+  roadCross: '/models/city/ruas/asfalto_cruzamento.glb',
+  tree: '/models/city/vegetacao/ipe_amarelo.glb',
+  shrub: '/models/city/vegetacao/arbustos.glb',
+  hydrant: '/models/city/mobiliario/hidrante.glb',
+  lamp: '/models/city/mobiliario/poste_luz.glb',
+  signal: '/models/city/mobiliario/semaforo.glb',
+  busStop: '/models/city/mobiliario/ponto_onibus.glb',
+  car: '/models/city/veiculos/carro.glb',
+  bus: '/models/city/veiculos/onibus.glb',
+  fireTruck: '/models/city/veiculos/caminhao_bombeiros.glb',
+  ambulance: '/models/city/veiculos/ambulancia.glb',
+} as const
+
+// Preload all 23 city GLBs during module load / intro (Section 8.4, 12)
+Object.values(MODELS).forEach((url) => {
+  useGLTF.preload(url)
+})
+
+function extractFirstMesh(scene: { traverse: (cb: (obj: unknown) => void) => void }): {
+  geometry: BufferGeometry | null
+  material: Material | Material[] | null
+} {
+  let geometry: BufferGeometry | null = null
+  let material: Material | Material[] | null = null
+  scene.traverse((obj) => {
+    if (!geometry && obj instanceof Mesh) {
+      geometry = obj.geometry
+      material = obj.material
+    }
+  })
+  return { geometry, material }
+}
+
+function InstancedTiles({
+  url,
+  positions,
+  rotationsY,
+  scale = 1,
+}: {
+  url: string
+  positions: readonly [number, number, number][]
+  rotationsY?: readonly number[]
+  scale?: number
+}) {
+  const gltf = useGLTF(url)
+  const { geometry, material } = useMemo(() => extractFirstMesh(gltf.scene), [gltf.scene])
+
+  if (!geometry || !material) return null
+
+  return (
+    <Instances geometry={geometry} material={material} limit={positions.length}>
+      {positions.map((pos, idx) => (
+        <Instance
+          key={idx}
+          position={pos}
+          rotation={[0, rotationsY?.[idx] ?? 0, 0]}
+          scale={scale}
+        />
+      ))}
+    </Instances>
+  )
+}
+
+function ModelAt({
+  url,
+  position,
+  rotationY = 0,
+  scale = 1,
+}: {
+  url: string
+  position: [number, number, number]
+  rotationY?: number
+  scale?: number
+}) {
+  const gltf = useGLTF(url)
+  const cloned = useMemo(() => gltf.scene.clone(), [gltf.scene])
+  return <primitive object={cloned} position={position} rotation={[0, rotationY, 0]} scale={scale} />
+}
+
+function CameraRig({
+  mode,
+  calm,
+  silenceActive,
+}: {
+  mode: CitySceneMode
+  calm: boolean
+  silenceActive: boolean
+}) {
+  const { camera } = useThree()
+  const baseRef = useRef<[number, number, number]>([6.5, 5.8, 7.5])
+
+  useEffect(() => {
+    if (mode === 'intro') {
+      baseRef.current = [7.5, 6.2, 8.2]
+      camera.position.set(7.5, 6.2, 8.2)
+      camera.lookAt(0, 0.9, -0.5)
+    } else if (mode === 'camera2') {
+      baseRef.current = [3.9, 4.1, 3.6]
+      camera.position.set(3.9, 4.1, 3.6)
+      camera.lookAt(OFFICE_WORLD_POS.x, 1.3, OFFICE_WORLD_POS.z)
+    } else {
+      // Report pull-back view showing office, roads, and assembly plaza
+      baseRef.current = [6.2, 7.4, 9.6]
+      camera.position.set(6.2, 7.4, 9.6)
+      camera.lookAt(0, 0.5, 0.8)
+    }
+  }, [mode, camera])
+
+  useFrame((state) => {
+    if (calm) return
+    // During 15s silence (R3): only faintest ambient light/dust; no scripted camera motion
+    if (mode === 'camera2' && silenceActive) return
+    const t = state.clock.getElapsedTime()
+    const [bx, by, bz] = baseRef.current
+    const amp = mode === 'report' ? 0.35 : 0.25
+    camera.position.x = bx + Math.sin(t * 0.18) * amp
+    camera.position.y = by + Math.cos(t * 0.14) * 0.08
+    camera.position.z = bz + Math.cos(t * 0.18) * amp * 0.6
+    if (mode === 'camera2') {
+      camera.lookAt(OFFICE_WORLD_POS.x, 1.3, OFFICE_WORLD_POS.z)
+    } else if (mode === 'report') {
+      camera.lookAt(0, 0.5, 0.8)
+    } else {
+      camera.lookAt(0, 0.9, -0.5)
+    }
+  })
+
+  return null
+}
+
+function CityWorld({
+  mode,
+  hazardLevel,
+  silenceActive,
+  evacuatedCount,
+  calm,
+  onReady,
+}: {
+  mode: CitySceneMode
+  hazardLevel: number
+  silenceActive: boolean
+  evacuatedCount: number
+  calm: boolean
+  onReady?: () => void
+}) {
+  const grassTiles = useMemo(() => getGrassPlacements(), [])
+  const roads = useMemo(() => getRoadPlacements(), [])
+
+  const straightRoads = useMemo(() => roads.filter((r) => r.model === 'reta'), [roads])
+  const curveRoads = useMemo(() => roads.filter((r) => r.model === 'curva'), [roads])
+  const tRoads = useMemo(() => roads.filter((r) => r.model === 't'), [roads])
+
+  useEffect(() => {
+    onReady?.()
+  }, [onReady])
+
+  return (
+    <>
+      <CameraRig mode={mode} calm={calm} silenceActive={silenceActive} />
+
+      {/* Section 8.4: one directional light plus hemisphere light */}
+      <hemisphereLight args={['#EEF4FB', '#8C8270', 1.05]} />
+      <directionalLight position={[10, 14, 8]} intensity={1.45} color="#FFF8EB" />
+
+      {/* Grass grid instances */}
+      <InstancedTiles
+        url={MODELS.grass}
+        positions={grassTiles.map((g) => [g.x, 0, g.z])}
+      />
+      {/* Base terrain under central lots */}
+      <InstancedTiles
+        url={MODELS.sidewalk}
+        positions={[
+          [OFFICE_WORLD_POS.x, 0, OFFICE_WORLD_POS.z],
+          [NEIGHBOUR_WORLD_POS.x, 0, NEIGHBOUR_WORLD_POS.z],
+          [FIRE_STATION_WORLD_POS.x, 0, FIRE_STATION_WORLD_POS.z],
+          [-2, 0, 0],
+          [2, 0, 0],
+        ]}
+      />
+
+      {/* Road tiles */}
+      <InstancedTiles
+        url={MODELS.roadStraight}
+        positions={straightRoads.map((r) => [r.x, 0, r.z])}
+        rotationsY={straightRoads.map((r) => r.rotY)}
+      />
+      <InstancedTiles
+        url={MODELS.roadCurve}
+        positions={curveRoads.map((r) => [r.x, 0, r.z])}
+        rotationsY={curveRoads.map((r) => r.rotY)}
+      />
+      {tRoads.map((r, i) => (
+        <ModelAt key={i} url={MODELS.roadT} position={[r.x, 0, r.z]} rotationY={r.rotY} />
+      ))}
+
+      {/* Core buildings (front oriented to -Z / road) */}
+      <ModelAt
+        url={MODELS.office}
+        position={[OFFICE_WORLD_POS.x, 0, OFFICE_WORLD_POS.z]}
+        rotationY={Math.PI}
+      />
+      <ModelAt
+        url={MODELS.neighbourHigh}
+        position={[NEIGHBOUR_WORLD_POS.x, 0, NEIGHBOUR_WORLD_POS.z]}
+        rotationY={Math.PI}
+      />
+      <ModelAt
+        url={MODELS.fireStation}
+        position={[FIRE_STATION_WORLD_POS.x, 0, FIRE_STATION_WORLD_POS.z]}
+        rotationY={Math.PI}
+      />
+      <ModelAt url={MODELS.apartments} position={[-2, 0, 0]} rotationY={0} />
+      <ModelAt url={MODELS.hospital} position={[2, 0, 0]} rotationY={0} />
+      <ModelAt url={MODELS.parking} position={[0, 0, 0]} rotationY={0} />
+      <ModelAt url={MODELS.plaza} position={[PLAZA_WORLD_POS.x, 0, PLAZA_WORLD_POS.z]} />
+
+      {/* Vegetation instances */}
+      <InstancedTiles url={MODELS.tree} positions={TREE_POSITIONS} scale={0.9} />
+      <InstancedTiles url={MODELS.shrub} positions={SHRUB_POSITIONS} scale={0.9} />
+
+      {/* Street furniture & ambient traffic */}
+      <ModelAt url={MODELS.hydrant} position={[0.75, 0.05, -1.1]} />
+      <ModelAt url={MODELS.lamp} position={[-0.85, 0.05, 1.1]} />
+      <ModelAt url={MODELS.signal} position={[3.1, 0.05, 1.1]} />
+      <ModelAt url={MODELS.busStop} position={[-1.1, 0.05, 3.1]} />
+      <ModelAt url={MODELS.car} position={[-3.2, 0.02, -4.0]} rotationY={Math.PI / 2} scale={0.65} />
+      <ModelAt url={MODELS.bus} position={[4.0, 0.02, -1.2]} rotationY={0} scale={0.65} />
+
+      {/* Roof vent haze driven strictly by environment hazard */}
+      <Haze
+        hazardLevel={hazardLevel}
+        calm={calm}
+        active={mode !== 'intro' && !silenceActive}
+      />
+
+      {/* Responders & evacuation route lines */}
+      <Responders mode={mode} calm={calm} />
+      <PathLines visible={mode === 'report'} evacuatedCount={evacuatedCount} />
+    </>
+  )
+}
+
+class SceneErrorBoundary extends Component<
+  { children: ReactNode; fallback: ReactNode },
+  { hasError: boolean }
+> {
+  state = { hasError: false }
+  static getDerivedStateFromError() {
+    return { hasError: true }
+  }
+  render() {
+    if (this.state.hasError) return this.props.fallback
+    return this.props.children
+  }
+}
+
+export function CityScene({
+  mode,
+  hazardLevel = 0.08,
+  silenceActive = false,
+  evacuatedCount = 5,
+  onReady,
+}: CitySceneProps) {
+  const { calm } = useCalm()
+  const bg = mode === 'report' ? '#0E1116' : '#DCE5F0'
+
+  const fallbackBox = (
+    <div
+      className="h-full w-full flex items-center justify-center text-xs"
+      style={{ backgroundColor: bg, color: mode === 'report' ? '#CBD5E1' : '#475569' }}
+    >
+      Exterior Block View · Floor 4
+    </div>
+  )
+
+  return (
+    <SceneErrorBoundary fallback={fallbackBox}>
+      <div className="h-full w-full" data-testid={`city-scene-${mode}`} data-frameloop={calm ? 'demand' : 'always'}>
+        <Canvas
+          dpr={[1, 1.5]}
+          frameloop={calm ? 'demand' : 'always'}
+          camera={{ fov: 42, near: 0.2, far: 120, position: [6.5, 5.8, 7.5] }}
+          gl={{ antialias: true, powerPreference: 'default' }}
+        >
+          <color attach="background" args={[bg]} />
+          <fog attach="fog" args={[bg, 16, 42]} />
+          <Suspense fallback={null}>
+            <CityWorld
+              mode={mode}
+              hazardLevel={hazardLevel}
+              silenceActive={silenceActive}
+              evacuatedCount={evacuatedCount}
+              calm={calm}
+              onReady={onReady}
+            />
+          </Suspense>
+        </Canvas>
+      </div>
+    </SceneErrorBoundary>
+  )
+}
