@@ -50,6 +50,12 @@ export function CreditsModal() {
             urban blocks, buildings, street tiles, and emergency responder vehicles.
           </li>
           <li>
+            <strong>Architectural Skyline Geometry:</strong> Adapted from{' '}
+            <span className="font-medium">map3d</span> by{' '}
+            <span className="font-medium">cartesiancs</span> (MIT License) for offline polygon
+            extrusion, flat-shaded PBR facades, and lighting.
+          </li>
+          <li>
             <strong>UI Motion Primitives:</strong>{' '}
             <span className="font-medium">react-bits</span> by{' '}
             <span className="font-medium">David Haz</span> (MIT + Commons Clause). Gated through

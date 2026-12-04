@@ -1,9 +1,10 @@
 import { Component, Suspense, useEffect, useMemo, useRef, type ReactNode } from 'react'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
-import { Instance, Instances, useGLTF } from '@react-three/drei'
+import { Environment, Instance, Instances, Lightformer, useGLTF } from '@react-three/drei'
 import { Mesh, type BufferGeometry, type Material } from 'three'
 import { useCalm } from '../a11y/useCalm'
 import { Haze } from './Haze'
+import { buildSurroundingCityGeometry, createFacadeTexture } from './map3dBuildings'
 import {
   FIRE_STATION_WORLD_POS,
   NEIGHBOUR_WORLD_POS,
@@ -186,6 +187,20 @@ function CityWorld({
 }) {
   const grassTiles = useMemo(() => getGrassPlacements(), [])
   const roads = useMemo(() => getRoadPlacements(), [])
+  const surroundingGeometry = useMemo(() => buildSurroundingCityGeometry(), [])
+  const facadeTexture = useMemo(() => createFacadeTexture(mode === 'report'), [mode])
+
+  useEffect(() => {
+    return () => {
+      surroundingGeometry.dispose()
+    }
+  }, [surroundingGeometry])
+
+  useEffect(() => {
+    return () => {
+      facadeTexture?.dispose()
+    }
+  }, [facadeTexture])
 
   const straightRoads = useMemo(() => roads.filter((r) => r.model === 'reta'), [roads])
   const curveRoads = useMemo(() => roads.filter((r) => r.model === 'curva'), [roads])
@@ -199,20 +214,38 @@ function CityWorld({
     <>
       <CameraRig mode={mode} calm={calm} silenceActive={silenceActive} />
 
+      {/* Offline procedural IBL environment (zero external HDR fetch, R1) */}
+      <Environment resolution={128}>
+        <Lightformer form="rect" intensity={1.4} position={[0, 10, 0]} rotation={[Math.PI / 2, 0, 0]} scale={[20, 20, 1]} color="#F6F9FC" />
+        <Lightformer form="rect" intensity={0.9} position={[12, 6, 8]} rotation={[0, -Math.PI / 3, 0]} scale={[12, 8, 1]} color="#FFF5E4" />
+        <Lightformer form="rect" intensity={0.45} position={[-10, 4, -8]} rotation={[0, Math.PI / 3, 0]} scale={[12, 8, 1]} color="#D6E4F5" />
+      </Environment>
+
       {/* Section 8.4: one directional light plus hemisphere light */}
-      <hemisphereLight args={['#EEF4FB', '#8C8270', 1.05]} />
+      <hemisphereLight args={['#EEF4FB', '#8C8270', mode === 'report' ? 0.65 : 1.0]} />
       <directionalLight
         position={[10, 14, 8]}
-        intensity={1.5}
+        intensity={mode === 'report' ? 1.1 : 1.5}
         color="#FFF8EB"
         castShadow
         shadow-mapSize-width={1024}
         shadow-mapSize-height={1024}
       />
 
+      {/* Surrounding realistic skyline adapted from cartesiancs/map3d (1 merged draw call) */}
+      <mesh geometry={surroundingGeometry} castShadow receiveShadow>
+        <meshStandardMaterial
+          vertexColors
+          map={facadeTexture ?? undefined}
+          flatShading
+          roughness={0.55}
+          metalness={0.18}
+        />
+      </mesh>
+
       {/* Horizon ground pad for seamless depth */}
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.32, 0]} receiveShadow>
-        <circleGeometry args={[32, 48]} />
+        <circleGeometry args={[36, 48]} />
         <meshStandardMaterial color={mode === 'report' ? '#131820' : '#C9D6C5'} roughness={0.95} />
       </mesh>
 
@@ -339,7 +372,7 @@ export function CityScene({
           gl={{ antialias: true, powerPreference: 'default' }}
         >
           <color attach="background" args={[bg]} />
-          <fog attach="fog" args={[bg, 16, 42]} />
+          <fog attach="fog" args={[bg, 18, 48]} />
           <Suspense fallback={null}>
             <CityWorld
               mode={mode}

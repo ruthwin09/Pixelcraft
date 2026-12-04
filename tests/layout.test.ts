@@ -8,8 +8,9 @@ import {
   getGrassPlacements,
   getRoadPlacements,
 } from '../src/scene3d/layout'
+import { buildSurroundingCityGeometry } from '../src/scene3d/map3dBuildings'
 
-describe('Phase 3: 3D city 7x7 grid layout', () => {
+describe('Phase 3: 3D city 7x7 grid layout & map3d skyline', () => {
   it('matches the 7x7 tile map and positions office, neighbour, fire station, and plaza', () => {
     expect(CITY_GRID.length).toBe(7)
     CITY_GRID.forEach((row) => expect(row.length).toBe(7))
@@ -26,5 +27,15 @@ describe('Phase 3: 3D city 7x7 grid layout', () => {
 
     const grass = getGrassPlacements()
     expect(grass.length).toBe(31)
+  })
+
+  it('builds valid single-draw-call extruded surrounding city geometry offline', () => {
+    const geom = buildSurroundingCityGeometry()
+    const pos = geom.getAttribute('position')
+    const idx = geom.getIndex()
+    expect(pos.count).toBeGreaterThan(200)
+    expect(idx).not.toBeNull()
+    expect(idx!.count).toBeGreaterThan(300)
+    geom.dispose()
   })
 })
