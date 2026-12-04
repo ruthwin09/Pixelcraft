@@ -31,64 +31,70 @@ function applyPose(vrm: VRM, pose: VrmPose, t: number, calm: boolean, speaking =
   const sway = calm ? 0 : Math.sin(t * 1.4)
   const breath = calm ? 0 : Math.sin(t * 2.1) * 0.02
 
+  // Node-verified world coordinates for victoria-jeans.vrm (VRM0 + rotateVRM0):
+  // LeftUpperArm:  +z lowers arm down, -y swings forward (+Z), +x turns palm up
+  // LeftLowerArm:  -y bends elbow forward toward chest (+Z)
+  // RightUpperArm: -z lowers arm down, +y swings forward (+Z), +x turns palm up
+  // RightLowerArm: +y bends elbow forward toward chest (+Z)
   if (pose === 'silence' || pose === 'live-listen') {
-    // Attentive upright stance, arms relaxed at sides, subtle scanning head movement
     setRot(VRMHumanBoneName.Spine, breath + 0.02, 0, 0)
     setRot(VRMHumanBoneName.Chest, breath * 0.6, 0, 0)
-    setRot(VRMHumanBoneName.Head, 0.03, calm ? 0.12 : Math.sin(t * 0.95) * 0.24, 0)
-    setRot(VRMHumanBoneName.LeftUpperArm, 0.08, 0, -1.24)
-    setRot(VRMHumanBoneName.LeftLowerArm, 0, 0.2, -0.1)
-    setRot(VRMHumanBoneName.RightUpperArm, 0.08, 0, 1.24)
-    setRot(VRMHumanBoneName.RightLowerArm, 0, -0.2, 0.1)
-  } else if (pose === 'live-approve') {
-    // Encouraging nod & open palm guiding toward safe route
-    const nod = calm ? 0.04 : Math.sin(t * 2.8) * 0.07
-    setRot(VRMHumanBoneName.Spine, 0.02 + breath, -0.08, 0)
-    setRot(VRMHumanBoneName.Head, nod, 0.08 + sway * 0.08, 0.04)
-    setRot(VRMHumanBoneName.LeftUpperArm, 0.28, 0.15, -0.82 + sway * 0.05)
-    setRot(VRMHumanBoneName.LeftLowerArm, 0.3, 0.55, -0.22)
-    setRot(VRMHumanBoneName.RightUpperArm, 0.1, 0, 1.2)
-    setRot(VRMHumanBoneName.RightLowerArm, 0, -0.25, 0.1)
+    setRot(VRMHumanBoneName.Head, 0.03, calm ? 0.1 : Math.sin(t * 0.9) * 0.22, 0)
+    setRot(VRMHumanBoneName.LeftUpperArm, 0.04, 0.08, 1.28)
+    setRot(VRMHumanBoneName.LeftLowerArm, 0, -0.22, 0)
+    setRot(VRMHumanBoneName.LeftHand, 0, 0, -0.06)
+    setRot(VRMHumanBoneName.RightUpperArm, 0.04, -0.08, -1.28)
+    setRot(VRMHumanBoneName.RightLowerArm, 0, 0.22, 0)
+    setRot(VRMHumanBoneName.RightHand, 0, 0, 0.06)
+  } else if (pose === 'live-approve' || pose === 'report') {
+    const nod = calm ? 0.04 : Math.sin(t * 2.4) * 0.06
+    setRot(VRMHumanBoneName.Spine, 0.02 + breath, -0.06, 0)
+    setRot(VRMHumanBoneName.Chest, breath * 0.5, 0, 0)
+    setRot(VRMHumanBoneName.Head, nod, 0.06 + sway * 0.08, 0.03)
+    setRot(VRMHumanBoneName.LeftUpperArm, 0.22, -0.35 + sway * 0.04, 1.05)
+    setRot(VRMHumanBoneName.LeftLowerArm, 0, -1.15 + sway * 0.05, 0)
+    setRot(VRMHumanBoneName.LeftHand, -0.12, 0.08, -0.08)
+    setRot(VRMHumanBoneName.RightUpperArm, 0.04, -0.1, -1.26)
+    setRot(VRMHumanBoneName.RightLowerArm, 0, 0.3, 0)
+    setRot(VRMHumanBoneName.RightHand, 0, 0, 0.06)
   } else if (pose === 'live-caution' || pose === 'authority') {
-    // Focused warning gesture: right hand raised gently near chest, slight head tilt
-    setRot(VRMHumanBoneName.Spine, 0.03 + breath, -0.06, 0)
-    setRot(VRMHumanBoneName.Head, 0.05, calm ? -0.12 : Math.sin(t * 1.2) * 0.18, -0.06)
-    setRot(VRMHumanBoneName.LeftUpperArm, 0.1, 0, -1.2)
-    setRot(VRMHumanBoneName.LeftLowerArm, 0, 0.22, -0.1)
-    setRot(VRMHumanBoneName.RightUpperArm, 0.42 + sway * 0.05, -0.25, 0.82)
-    setRot(VRMHumanBoneName.RightLowerArm, 0.5, -0.95, 0.35)
+    setRot(VRMHumanBoneName.Spine, 0.03 + breath, -0.05, 0)
+    setRot(VRMHumanBoneName.Chest, breath * 0.5, 0, 0)
+    setRot(VRMHumanBoneName.Head, 0.04, calm ? -0.1 : Math.sin(t * 1.15) * 0.16, -0.05)
+    setRot(VRMHumanBoneName.LeftUpperArm, 0.05, -0.12, 1.24)
+    setRot(VRMHumanBoneName.LeftLowerArm, 0, -0.4, 0)
+    setRot(VRMHumanBoneName.LeftHand, 0, 0, -0.06)
+    setRot(VRMHumanBoneName.RightUpperArm, 0.28, 0.42 + sway * 0.04, -1.06)
+    setRot(VRMHumanBoneName.RightLowerArm, 0, 1.48 + sway * 0.05, 0)
+    setRot(VRMHumanBoneName.RightHand, -0.1, -0.08, 0.08)
   } else if (pose === 'live-panic') {
-    // Urgent reaction pose: arms raised shielding / signaling urgency, brisk concerned head shake
-    const urgentWave = calm ? 0 : Math.sin(t * 4.2) * 0.18
-    setRot(VRMHumanBoneName.Spine, 0.06 + breath * 1.5, calm ? 0 : Math.sin(t * 2.2) * 0.08, 0)
-    setRot(VRMHumanBoneName.Chest, 0.04, 0, 0)
-    setRot(VRMHumanBoneName.Head, -0.04, calm ? -0.14 : Math.sin(t * 3.1) * 0.22, -0.05)
-    setRot(VRMHumanBoneName.LeftUpperArm, 0.58 + urgentWave * 0.5, 0.22, -0.68)
-    setRot(VRMHumanBoneName.LeftLowerArm, 0.55, 0.72, -0.35)
-    setRot(VRMHumanBoneName.RightUpperArm, 0.62 - urgentWave * 0.5, -0.24, 0.66)
-    setRot(VRMHumanBoneName.RightLowerArm, 0.58, -0.78, 0.35)
+    const urgent = calm ? 0 : Math.sin(t * 3.6) * 0.08
+    setRot(VRMHumanBoneName.Spine, 0.05 + breath * 1.4, calm ? 0 : Math.sin(t * 2.0) * 0.05, 0)
+    setRot(VRMHumanBoneName.Chest, 0.03, 0, 0)
+    setRot(VRMHumanBoneName.Head, -0.03, calm ? -0.12 : Math.sin(t * 2.6) * 0.18, -0.04)
+    setRot(VRMHumanBoneName.LeftUpperArm, 0.25, -0.45 + urgent * 0.4, 0.98)
+    setRot(VRMHumanBoneName.LeftLowerArm, 0, -1.45 - urgent * 0.4, 0)
+    setRot(VRMHumanBoneName.LeftHand, -0.1, 0.12, -0.08)
+    setRot(VRMHumanBoneName.RightUpperArm, 0.25, 0.45 - urgent * 0.4, -0.98)
+    setRot(VRMHumanBoneName.RightLowerArm, 0, 1.45 + urgent * 0.4, 0)
+    setRot(VRMHumanBoneName.RightHand, -0.1, -0.12, 0.08)
   } else if (pose === 'neutral') {
-    // Composed neutral presentation stance
     setRot(VRMHumanBoneName.Spine, breath, 0, 0)
     setRot(VRMHumanBoneName.Head, 0.02, calm ? 0 : sway * 0.08, 0)
-    setRot(VRMHumanBoneName.LeftUpperArm, 0.14, 0.1, -1.16)
-    setRot(VRMHumanBoneName.LeftLowerArm, 0.22, 0.45, -0.15)
-    setRot(VRMHumanBoneName.RightUpperArm, 0.14, -0.1, 1.16)
-    setRot(VRMHumanBoneName.RightLowerArm, 0.22, -0.45, 0.15)
-  } else if (pose === 'report') {
-    // Open guiding gesture presenting toward safe route
-    setRot(VRMHumanBoneName.Spine, 0.02 + breath, 0.08, 0)
-    setRot(VRMHumanBoneName.Head, 0, calm ? 0.08 : sway * 0.12, 0.03)
-    setRot(VRMHumanBoneName.LeftUpperArm, 0.32, 0.2, -0.78 + sway * 0.04)
-    setRot(VRMHumanBoneName.LeftLowerArm, 0.25, 0.45, -0.2)
-    setRot(VRMHumanBoneName.RightUpperArm, 0.08, 0, 1.22)
-    setRot(VRMHumanBoneName.RightLowerArm, 0, -0.2, 0.1)
+    setRot(VRMHumanBoneName.LeftUpperArm, 0.15, -0.24, 1.16)
+    setRot(VRMHumanBoneName.LeftLowerArm, 0, -0.82, 0)
+    setRot(VRMHumanBoneName.LeftHand, 0, 0, -0.08)
+    setRot(VRMHumanBoneName.RightUpperArm, 0.15, 0.24, -1.16)
+    setRot(VRMHumanBoneName.RightLowerArm, 0, 0.82, 0)
+    setRot(VRMHumanBoneName.RightHand, 0, 0, 0.08)
   } else {
     // office-idle
     setRot(VRMHumanBoneName.Spine, breath, 0, 0)
-    setRot(VRMHumanBoneName.Head, 0.04, calm ? 0 : Math.sin(t * 0.7) * 0.2, 0)
-    setRot(VRMHumanBoneName.LeftUpperArm, 0.06, 0, -1.24)
-    setRot(VRMHumanBoneName.RightUpperArm, 0.06, 0, 1.24)
+    setRot(VRMHumanBoneName.Head, 0.04, calm ? 0 : Math.sin(t * 0.7) * 0.18, 0)
+    setRot(VRMHumanBoneName.LeftUpperArm, 0.04, 0.08, 1.26)
+    setRot(VRMHumanBoneName.LeftLowerArm, 0, -0.22, 0)
+    setRot(VRMHumanBoneName.RightUpperArm, 0.04, -0.08, -1.26)
+    setRot(VRMHumanBoneName.RightLowerArm, 0, 0.22, 0)
   }
 
   // Facial expressions + subtle blink + responsive mouth motion while speaking

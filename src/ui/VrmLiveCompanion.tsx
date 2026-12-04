@@ -22,8 +22,8 @@ class CompanionErrorBoundary extends Component<
 function CompanionCamera() {
   const { camera } = useThree()
   useEffect(() => {
-    camera.position.set(0.06, 1.15, 2.02)
-    camera.lookAt(0, 1.04, 0)
+    camera.position.set(0.04, 1.12, 2.38)
+    camera.lookAt(0, 1.0, 0)
   }, [camera])
   return null
 }
@@ -160,7 +160,7 @@ export function VrmLiveCompanion() {
           <Canvas
             dpr={[1, 1.25]}
             frameloop={calm ? 'demand' : 'always'}
-            camera={{ fov: 35, near: 0.1, far: 25, position: [0.06, 1.15, 2.02] }}
+            camera={{ fov: 35, near: 0.1, far: 25, position: [0.04, 1.12, 2.38] }}
             gl={{ antialias: true, alpha: true }}
           >
             <CompanionCamera />
