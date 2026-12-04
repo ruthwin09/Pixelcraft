@@ -23,44 +23,44 @@ function applyPose(vrm: VRM, pose: DemoPose | 'office-idle', t: number, calm: bo
   const breath = calm ? 0 : Math.sin(t * 2.1) * 0.02
 
   if (pose === 'silence') {
-    // Attentive upright stance, subtle scanning head movement looking for exits
+    // Attentive upright stance, arms relaxed at sides, subtle scanning head movement
     setRot(VRMHumanBoneName.Spine, breath, 0, 0)
     setRot(VRMHumanBoneName.Chest, breath * 0.6, 0, 0)
-    setRot(VRMHumanBoneName.Head, 0.03, calm ? 0.15 : Math.sin(t * 0.85) * 0.32, 0)
-    setRot(VRMHumanBoneName.LeftUpperArm, 0.08, 0, 1.18)
-    setRot(VRMHumanBoneName.LeftLowerArm, 0, -0.25, 0.15)
-    setRot(VRMHumanBoneName.RightUpperArm, 0.08, 0, -1.18)
-    setRot(VRMHumanBoneName.RightLowerArm, 0, 0.25, -0.15)
+    setRot(VRMHumanBoneName.Head, 0.03, calm ? 0.14 : Math.sin(t * 0.85) * 0.28, 0)
+    setRot(VRMHumanBoneName.LeftUpperArm, 0.06, 0, -1.24)
+    setRot(VRMHumanBoneName.LeftLowerArm, 0, 0.18, -0.1)
+    setRot(VRMHumanBoneName.RightUpperArm, 0.06, 0, 1.24)
+    setRot(VRMHumanBoneName.RightLowerArm, 0, -0.18, 0.1)
   } else if (pose === 'authority') {
     // Listening / questioning gesture: right hand raised gently near chest, slight head tilt
-    setRot(VRMHumanBoneName.Spine, 0.02 + breath, -0.05, 0)
-    setRot(VRMHumanBoneName.Head, 0.05, calm ? -0.12 : Math.sin(t * 1.1) * 0.18, -0.06)
-    setRot(VRMHumanBoneName.LeftUpperArm, 0.1, 0, 1.12)
-    setRot(VRMHumanBoneName.LeftLowerArm, 0, -0.35, 0.2)
-    setRot(VRMHumanBoneName.RightUpperArm, -0.25 + sway * 0.05, 0.35, -0.78)
-    setRot(VRMHumanBoneName.RightLowerArm, -0.4, 0.85, -0.35)
+    setRot(VRMHumanBoneName.Spine, 0.02 + breath, -0.06, 0)
+    setRot(VRMHumanBoneName.Head, 0.05, calm ? -0.12 : Math.sin(t * 1.1) * 0.16, -0.06)
+    setRot(VRMHumanBoneName.LeftUpperArm, 0.08, 0, -1.22)
+    setRot(VRMHumanBoneName.LeftLowerArm, 0, 0.2, -0.1)
+    setRot(VRMHumanBoneName.RightUpperArm, 0.35 + sway * 0.04, -0.25, 0.85)
+    setRot(VRMHumanBoneName.RightLowerArm, 0.45, -0.95, 0.35)
   } else if (pose === 'neutral') {
     // Composed neutral presentation stance
     setRot(VRMHumanBoneName.Spine, breath, 0, 0)
     setRot(VRMHumanBoneName.Head, 0.02, calm ? 0 : sway * 0.08, 0)
-    setRot(VRMHumanBoneName.LeftUpperArm, 0.12, 0.1, 1.05)
-    setRot(VRMHumanBoneName.LeftLowerArm, -0.2, -0.55, 0.25)
-    setRot(VRMHumanBoneName.RightUpperArm, 0.12, -0.1, -1.05)
-    setRot(VRMHumanBoneName.RightLowerArm, -0.2, 0.55, -0.25)
+    setRot(VRMHumanBoneName.LeftUpperArm, 0.14, 0.1, -1.16)
+    setRot(VRMHumanBoneName.LeftLowerArm, 0.22, 0.45, -0.15)
+    setRot(VRMHumanBoneName.RightUpperArm, 0.14, -0.1, 1.16)
+    setRot(VRMHumanBoneName.RightLowerArm, 0.22, -0.45, 0.15)
   } else if (pose === 'report') {
-    // Open guiding gesture pointing forward/side toward safe route
+    // Open guiding gesture presenting toward safe route
     setRot(VRMHumanBoneName.Spine, 0.02 + breath, 0.08, 0)
     setRot(VRMHumanBoneName.Head, 0, calm ? 0.08 : sway * 0.12, 0.03)
-    setRot(VRMHumanBoneName.LeftUpperArm, -0.18, -0.2, 0.72 + sway * 0.04)
-    setRot(VRMHumanBoneName.LeftLowerArm, -0.25, -0.4, 0.2)
-    setRot(VRMHumanBoneName.RightUpperArm, 0.08, 0, -1.16)
-    setRot(VRMHumanBoneName.RightLowerArm, 0, 0.25, -0.15)
+    setRot(VRMHumanBoneName.LeftUpperArm, 0.32, 0.2, -0.78 + sway * 0.04)
+    setRot(VRMHumanBoneName.LeftLowerArm, 0.25, 0.45, -0.2)
+    setRot(VRMHumanBoneName.RightUpperArm, 0.08, 0, 1.22)
+    setRot(VRMHumanBoneName.RightLowerArm, 0, -0.2, 0.1)
   } else {
-    // office-idle (used inside Floor 4)
+    // office-idle
     setRot(VRMHumanBoneName.Spine, breath, 0, 0)
     setRot(VRMHumanBoneName.Head, 0.04, calm ? 0 : Math.sin(t * 0.7) * 0.2, 0)
-    setRot(VRMHumanBoneName.LeftUpperArm, 0.06, 0, 1.2)
-    setRot(VRMHumanBoneName.RightUpperArm, 0.06, 0, -1.2)
+    setRot(VRMHumanBoneName.LeftUpperArm, 0.06, 0, -1.24)
+    setRot(VRMHumanBoneName.RightUpperArm, 0.06, 0, 1.24)
   }
 
   // Periodic natural eye blink
@@ -109,6 +109,7 @@ export function VrmHumanoidMesh({
           }
           const loaded = gltf.userData.vrm as VRM | undefined
           if (!loaded) return
+          VRMUtils.rotateVRM0(loaded)
           loaded.scene.traverse((obj) => {
             obj.frustumCulled = false
             obj.castShadow = true
@@ -150,12 +151,9 @@ export function VrmHumanoidMesh({
   if (!vrm) return null
 
   return (
-    <primitive
-      object={vrm.scene}
-      position={position}
-      rotation={[0, rotationY, 0]}
-      scale={scale}
-    />
+    <group position={position} rotation={[0, rotationY, 0]} scale={scale}>
+      <primitive object={vrm.scene} />
+    </group>
   )
 }
 
