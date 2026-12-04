@@ -1,7 +1,14 @@
 import { Component, Suspense, useEffect, useMemo, useRef, type ReactNode } from 'react'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
-import { OrbitControls } from '@react-three/drei'
-import { Vector3, type Group, type Mesh } from 'three'
+import { Environment, Lightformer, OrbitControls } from '@react-three/drei'
+import {
+  CanvasTexture,
+  RepeatWrapping,
+  SRGBColorSpace,
+  Vector3,
+  type Group,
+  type Mesh,
+} from 'three'
 import { useCalm } from '../a11y/useCalm'
 
 interface Floor4Interior3DProps {
@@ -23,52 +30,149 @@ const CAMERA_TARGETS: Record<string, { pos: [number, number, number]; look: [num
   D7: { pos: [3.4, 5.2, 6.4], look: [3.8, 0.8, 1.8] },
 }
 
+function createCarpetTexture(): CanvasTexture | null {
+  if (typeof document === 'undefined') return null
+  const canvas = document.createElement('canvas')
+  canvas.width = 128
+  canvas.height = 128
+  const ctx = canvas.getContext('2d')
+  if (!ctx) return null
+  ctx.fillStyle = '#EAE4D7'
+  ctx.fillRect(0, 0, 128, 128)
+  // Subtle carpet tile seam & woven grain
+  ctx.strokeStyle = '#DDD5C4'
+  ctx.lineWidth = 2
+  ctx.strokeRect(0, 0, 64, 64)
+  ctx.strokeRect(64, 64, 64, 64)
+  ctx.fillStyle = 'rgba(100,116,139,0.05)'
+  for (let i = 0; i < 180; i += 1) {
+    ctx.fillRect((i * 37) % 128, (i * 53) % 128, 2, 2)
+  }
+  const tex = new CanvasTexture(canvas)
+  tex.wrapS = RepeatWrapping
+  tex.wrapT = RepeatWrapping
+  tex.repeat.set(10, 7)
+  tex.colorSpace = SRGBColorSpace
+  return tex
+}
+
+function createOakTexture(): CanvasTexture | null {
+  if (typeof document === 'undefined') return null
+  const canvas = document.createElement('canvas')
+  canvas.width = 128
+  canvas.height = 64
+  const ctx = canvas.getContext('2d')
+  if (!ctx) return null
+  ctx.fillStyle = '#DFCBB2'
+  ctx.fillRect(0, 0, 128, 64)
+  ctx.strokeStyle = 'rgba(130, 96, 62, 0.16)'
+  ctx.lineWidth = 1.5
+  for (let y = 4; y < 64; y += 7) {
+    ctx.beginPath()
+    ctx.moveTo(0, y)
+    ctx.bezierCurveTo(42, y + 2, 86, y - 2, 128, y + 1)
+    ctx.stroke()
+  }
+  const tex = new CanvasTexture(canvas)
+  tex.wrapS = RepeatWrapping
+  tex.wrapT = RepeatWrapping
+  tex.colorSpace = SRGBColorSpace
+  return tex
+}
+
 function Workstation({
   position,
+  oakTexture,
   isUser = false,
   selected = false,
   onClick,
 }: {
   position: [number, number, number]
+  oakTexture: CanvasTexture | null
   isUser?: boolean
   selected?: boolean
   onClick?: () => void
 }) {
   return (
     <group position={position} onClick={(e) => { if (onClick) { e.stopPropagation(); onClick() } }}>
-      {/* Desk top */}
+      {/* Oak/laminate desk surface with acoustic modesty panel */}
       <mesh position={[0, 0.72, 0]} castShadow receiveShadow>
-        <boxGeometry args={[1.5, 0.07, 0.78]} />
-        <meshStandardMaterial color={selected ? '#DCE7F5' : '#EFE7D8'} roughness={0.65} />
+        <boxGeometry args={[1.55, 0.06, 0.8]} />
+        <meshStandardMaterial
+          color={selected ? '#DCE7F5' : '#EFE7D8'}
+          map={selected ? undefined : oakTexture ?? undefined}
+          roughness={0.55}
+        />
       </mesh>
-      {/* Desk legs */}
-      {[-0.68, 0.68].map((lx) => (
+      <mesh position={[0, 0.9, -0.39]} castShadow>
+        <boxGeometry args={[1.55, 0.34, 0.04]} />
+        <meshStandardMaterial color="#94A3B8" roughness={0.85} />
+      </mesh>
+      {/* Brushed steel legs */}
+      {[-0.7, 0.7].map((lx) => (
         <mesh key={lx} position={[lx, 0.36, 0]} castShadow>
-          <boxGeometry args={[0.06, 0.72, 0.65]} />
-          <meshStandardMaterial color="#94A3B8" metalness={0.3} roughness={0.5} />
+          <boxGeometry args={[0.05, 0.72, 0.68]} />
+          <meshStandardMaterial color="#64748B" metalness={0.55} roughness={0.35} />
         </mesh>
       ))}
-      {/* Monitor */}
-      <mesh position={[0, 1.02, -0.18]} castShadow>
-        <boxGeometry args={[0.62, 0.36, 0.04]} />
-        <meshStandardMaterial color="#1E293B" roughness={0.35} />
+      {/* Monitor stand + curved ultrawide monitor */}
+      <mesh position={[0, 0.82, -0.22]} castShadow>
+        <boxGeometry args={[0.08, 0.16, 0.06]} />
+        <meshStandardMaterial color="#334155" metalness={0.5} roughness={0.4} />
       </mesh>
-      <mesh position={[0, 1.02, -0.155]}>
-        <planeGeometry args={[0.56, 0.3]} />
+      <mesh position={[0, 1.03, -0.2]} castShadow>
+        <boxGeometry args={[0.68, 0.38, 0.035]} />
+        <meshStandardMaterial color="#1E293B" roughness={0.3} metalness={0.25} />
+      </mesh>
+      <mesh position={[0, 1.03, -0.18]}>
+        <planeGeometry args={[0.62, 0.32]} />
         <meshStandardMaterial
           color="#4A6FA5"
           emissive="#4A6FA5"
-          emissiveIntensity={isUser ? 0.55 : 0.25}
+          emissiveIntensity={isUser ? 0.65 : 0.3}
+          roughness={0.2}
         />
       </mesh>
-      {/* Chair */}
-      <mesh position={[0, 0.44, 0.56]} castShadow>
-        <cylinderGeometry args={[0.24, 0.24, 0.08, 16]} />
-        <meshStandardMaterial color={isUser ? '#4A6FA5' : '#64748B'} roughness={0.7} />
+      {/* Keyboard + notebook prop */}
+      <mesh position={[0, 0.76, 0.05]}>
+        <boxGeometry args={[0.38, 0.015, 0.14]} />
+        <meshStandardMaterial color="#334155" roughness={0.5} />
       </mesh>
-      <mesh position={[0, 0.76, 0.76]} castShadow>
-        <boxGeometry args={[0.42, 0.48, 0.07]} />
-        <meshStandardMaterial color={isUser ? '#4A6FA5' : '#64748B'} roughness={0.7} />
+      <mesh position={[0.46, 0.76, 0.08]} rotation={[0, 0.15, 0]}>
+        <boxGeometry args={[0.18, 0.02, 0.24]} />
+        <meshStandardMaterial color="#F8FAFC" roughness={0.8} />
+      </mesh>
+      {/* Ergonomic task chair (5-star base + seat + contoured back) */}
+      <mesh position={[0, 0.1, 0.58]} castShadow>
+        <cylinderGeometry args={[0.26, 0.28, 0.04, 12]} />
+        <meshStandardMaterial color="#334155" metalness={0.5} roughness={0.4} />
+      </mesh>
+      <mesh position={[0, 0.28, 0.58]} castShadow>
+        <cylinderGeometry args={[0.035, 0.035, 0.34, 10]} />
+        <meshStandardMaterial color="#475569" metalness={0.6} roughness={0.35} />
+      </mesh>
+      <mesh position={[0, 0.46, 0.56]} castShadow>
+        <boxGeometry args={[0.44, 0.07, 0.44]} />
+        <meshStandardMaterial color={isUser ? '#4A6FA5' : '#475569'} roughness={0.78} />
+      </mesh>
+      <mesh position={[0, 0.8, 0.76]} castShadow>
+        <boxGeometry args={[0.42, 0.52, 0.06]} />
+        <meshStandardMaterial color={isUser ? '#4A6FA5' : '#334155'} roughness={0.78} />
+      </mesh>
+    </group>
+  )
+}
+
+function OfficePlant({ position }: { position: [number, number, number] }) {
+  return (
+    <group position={position}>
+      <mesh position={[0, 0.24, 0]} castShadow>
+        <cylinderGeometry args={[0.2, 0.16, 0.48, 12]} />
+        <meshStandardMaterial color="#D6CFC2" roughness={0.7} />
+      </mesh>
+      <mesh position={[0, 0.65, 0]} castShadow>
+        <dodecahedronGeometry args={[0.26, 1]} />
+        <meshStandardMaterial color="#5A8268" roughness={0.8} />
       </mesh>
     </group>
   )
@@ -99,20 +203,18 @@ function OfficePerson({
 
   return (
     <group ref={groupRef} position={position}>
-      {/* Torso */}
       <mesh position={[0, 0.72, 0]} castShadow>
         <capsuleGeometry args={[0.16, 0.28, 6, 12]} />
-        <meshStandardMaterial color={shirtColor} roughness={0.65} />
+        <meshStandardMaterial color={shirtColor} roughness={0.68} />
       </mesh>
-      {/* Head */}
       <mesh position={[0, 1.14, 0]} castShadow>
         <sphereGeometry args={[0.14, 14, 14]} />
-        <meshStandardMaterial color="#D6A07B" roughness={0.6} />
+        <meshStandardMaterial color="#D6A07B" roughness={0.55} />
       </mesh>
       {hasHeadphones && (
         <mesh position={[0, 1.18, 0]} rotation={[0, 0, Math.PI / 2]}>
           <torusGeometry args={[0.155, 0.025, 8, 18, Math.PI]} />
-          <meshStandardMaterial color="#1F2933" roughness={0.4} />
+          <meshStandardMaterial color="#1F2933" roughness={0.35} metalness={0.3} />
         </mesh>
       )}
     </group>
@@ -168,9 +270,10 @@ function InteriorCameraRig({
   const currentLook = useRef(new Vector3(...CAMERA_TARGETS.overview.look))
 
   useEffect(() => {
-    const key = !silenceActive && activeDecisionId && CAMERA_TARGETS[activeDecisionId]
-      ? activeDecisionId
-      : 'overview'
+    const key =
+      !silenceActive && activeDecisionId && CAMERA_TARGETS[activeDecisionId]
+        ? activeDecisionId
+        : 'overview'
     const cfg = CAMERA_TARGETS[key]
     targetPos.current.set(...cfg.pos)
     targetLook.current.set(...cfg.look)
@@ -202,6 +305,16 @@ function InteriorSceneWorld({
   const isSilence = phase === 'silence'
   const hazeStrength = isSilence ? 0 : Math.max(0, Math.min(1, (hazardLevel - 0.14) / 0.8))
 
+  const carpetTex = useMemo(() => createCarpetTexture(), [])
+  const oakTex = useMemo(() => createOakTexture(), [])
+
+  useEffect(() => {
+    return () => {
+      carpetTex?.dispose()
+      oakTex?.dispose()
+    }
+  }, [carpetTex, oakTex])
+
   return (
     <>
       <InteriorCameraRig
@@ -210,49 +323,66 @@ function InteriorSceneWorld({
         calm={calm}
       />
 
-      <hemisphereLight args={['#FAF6EE', '#94A3B8', 0.95]} />
+      {/* Offline procedural IBL for realistic glass/metal reflections (zero network requests, R1) */}
+      <Environment resolution={128}>
+        <Lightformer form="rect" intensity={1.3} position={[0, 8, 0]} rotation={[Math.PI / 2, 0, 0]} scale={[14, 10, 1]} color="#FFFDF9" />
+        <Lightformer form="rect" intensity={0.8} position={[-8, 3, 4]} rotation={[0, Math.PI / 2, 0]} scale={[8, 4, 1]} color="#E6F0FA" />
+        <Lightformer form="rect" intensity={0.7} position={[8, 3, -2]} rotation={[0, -Math.PI / 2, 0]} scale={[8, 4, 1]} color="#FFF3DF" />
+      </Environment>
+
+      <hemisphereLight args={['#FAF6EE', '#8C8270', 0.85]} />
       <directionalLight
-        position={[6, 10, 5]}
-        intensity={1.25}
+        position={[6, 11, 5]}
+        intensity={1.35}
         color="#FFF9ED"
         castShadow
         shadow-mapSize-width={1024}
         shadow-mapSize-height={1024}
       />
 
-      {/* Floor 4 architectural slab */}
+      {/* Carpet-tiled Floor 4 slab */}
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0, 0]} receiveShadow>
         <planeGeometry args={[12.5, 8.6]} />
-        <meshStandardMaterial color="#F4EFE4" roughness={0.85} />
+        <meshStandardMaterial
+          color="#EAE4D7"
+          map={carpetTex ?? undefined}
+          roughness={0.9}
+        />
       </mesh>
 
-      {/* Main horizontal corridor strip */}
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.005, -0.3]} receiveShadow>
-        <planeGeometry args={[12.0, 1.35]} />
-        <meshStandardMaterial color="#E5DEC9" roughness={0.8} />
+      {/* Main horizontal polished stone corridor strip */}
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.006, -0.3]} receiveShadow>
+        <planeGeometry args={[12.0, 1.38]} />
+        <meshStandardMaterial color="#DDD6C7" roughness={0.42} metalness={0.05} />
       </mesh>
 
-      {/* Perimeter walls (cutaway low architectural height) */}
+      {/* Perimeter plaster walls with dark aluminum skirting */}
       <mesh position={[0, 1.1, -4.2]} castShadow receiveShadow>
         <boxGeometry args={[12.4, 2.2, 0.16]} />
-        <meshStandardMaterial color="#CBD5E1" roughness={0.75} />
+        <meshStandardMaterial color="#D8DEE6" roughness={0.8} />
       </mesh>
       <mesh position={[-6.12, 1.1, 0]} castShadow receiveShadow>
         <boxGeometry args={[0.16, 2.2, 8.5]} />
-        <meshStandardMaterial color="#CBD5E1" roughness={0.75} />
+        <meshStandardMaterial color="#D8DEE6" roughness={0.8} />
       </mesh>
       <mesh position={[6.12, 1.1, 0]} castShadow receiveShadow>
         <boxGeometry args={[0.16, 2.2, 8.5]} />
-        <meshStandardMaterial color="#CBD5E1" roughness={0.75} />
+        <meshStandardMaterial color="#D8DEE6" roughness={0.8} />
       </mesh>
 
-      {/* Service shaft (top center) */}
-      <mesh position={[0, 1.05, -3.45]} castShadow receiveShadow>
-        <boxGeometry args={[1.45, 2.1, 1.1]} />
-        <meshStandardMaterial color="#94A3B8" roughness={0.7} />
-      </mesh>
+      {/* Service shaft (top center) with recessed louver vent */}
+      <group position={[0, 1.05, -3.45]}>
+        <mesh castShadow receiveShadow>
+          <boxGeometry args={[1.45, 2.1, 1.1]} />
+          <meshStandardMaterial color="#94A3B8" roughness={0.65} />
+        </mesh>
+        <mesh position={[0, 0.4, 0.56]}>
+          <boxGeometry args={[0.8, 0.45, 0.04]} />
+          <meshStandardMaterial color="#475569" metalness={0.4} roughness={0.4} />
+        </mesh>
+      </group>
 
-      {/* Room 4B (Haris) with glass partition */}
+      {/* Room 4B (Haris) with mullioned acoustic glass partition */}
       <group
         position={[3.6, 0, -2.55]}
         onClick={(e) => {
@@ -261,16 +391,25 @@ function InteriorSceneWorld({
         }}
       >
         <mesh position={[0, 1.05, 1.35]}>
-          <boxGeometry args={[3.4, 2.1, 0.06]} />
+          <boxGeometry args={[3.4, 2.1, 0.05]} />
           <meshPhysicalMaterial
-            color="#BAE6FD"
+            color="#D0E8F8"
             transparent
-            opacity={0.28}
-            roughness={0.15}
+            opacity={0.32}
+            roughness={0.08}
+            metalness={0.05}
           />
         </mesh>
+        {/* Aluminum mullions */}
+        {[-1.68, 0, 1.68].map((mx) => (
+          <mesh key={mx} position={[mx, 1.05, 1.35]}>
+            <boxGeometry args={[0.05, 2.12, 0.08]} />
+            <meshStandardMaterial color="#475569" metalness={0.6} roughness={0.35} />
+          </mesh>
+        ))}
         <Workstation
           position={[0, 0, 0]}
+          oakTexture={oakTex}
           selected={lastInitiativeTarget === 'haris-room'}
         />
         <OfficePerson
@@ -283,7 +422,7 @@ function InteriorSceneWorld({
         />
       </group>
 
-      {/* West Stairwell (Top Left) */}
+      {/* West Stairwell with architectural steps & handrail */}
       <group
         position={[-4.8, 0, -2.55]}
         onClick={(e) => {
@@ -300,12 +439,16 @@ function InteriorSceneWorld({
         {[0, 1, 2, 3, 4].map((step) => (
           <mesh key={step} position={[0, 0.14 + step * 0.2, -0.7 + step * 0.34]} castShadow>
             <boxGeometry args={[1.5, 0.16, 0.34]} />
-            <meshStandardMaterial color="#4A6FA5" roughness={0.6} />
+            <meshStandardMaterial color="#4A6FA5" roughness={0.55} />
           </mesh>
         ))}
+        <mesh position={[0.7, 1.0, 0]} rotation={[0.48, 0, 0]}>
+          <cylinderGeometry args={[0.025, 0.025, 1.8, 8]} />
+          <meshStandardMaterial color="#94A3B8" metalness={0.75} roughness={0.25} />
+        </mesh>
       </group>
 
-      {/* Passenger Lifts A & B */}
+      {/* Passenger Lifts A & B with brushed steel doors & floor indicator */}
       <group
         position={[-2.2, 0, -2.7]}
         onClick={(e) => {
@@ -317,18 +460,18 @@ function InteriorSceneWorld({
           <boxGeometry args={[2.2, 2.1, 1.4]} />
           <meshStandardMaterial
             color={lastInitiativeTarget === 'lift' ? '#CBD5E1' : '#E2E8F0'}
-            roughness={0.5}
+            roughness={0.45}
           />
         </mesh>
         {[-0.5, 0.5].map((lx) => (
           <mesh key={lx} position={[lx, 0.95, 0.72]}>
             <boxGeometry args={[0.72, 1.75, 0.05]} />
-            <meshStandardMaterial color="#94A3B8" metalness={0.45} roughness={0.35} />
+            <meshStandardMaterial color="#94A3B8" metalness={0.72} roughness={0.25} />
           </mesh>
         ))}
       </group>
 
-      {/* Corridor Fire Door (center) */}
+      {/* Corridor Fire Door with vision glass & push bar */}
       <group
         position={[-0.35, 0, 0.42]}
         onClick={(e) => {
@@ -340,8 +483,16 @@ function InteriorSceneWorld({
           <boxGeometry args={[1.15, 1.95, 0.1]} />
           <meshStandardMaterial
             color={lastInitiativeTarget === 'corridor-door' ? '#4A6FA5' : '#94A3B8'}
-            roughness={0.45}
+            roughness={0.4}
           />
+        </mesh>
+        <mesh position={[0.22, 1.32, 0.06]}>
+          <planeGeometry args={[0.24, 0.56]} />
+          <meshPhysicalMaterial color="#BAE6FD" transparent opacity={0.55} roughness={0.1} />
+        </mesh>
+        <mesh position={[0, 0.95, 0.07]}>
+          <boxGeometry args={[0.8, 0.06, 0.04]} />
+          <meshStandardMaterial color="#CBD5E1" metalness={0.7} roughness={0.25} />
         </mesh>
       </group>
 
@@ -361,15 +512,17 @@ function InteriorSceneWorld({
         </mesh>
       </group>
 
-      {/* Open-plan Workstations: User, Priya/Meera, Dev */}
+      {/* Open-plan Workstations: User, Priya/Meera, Dev + Office Plants */}
       <Workstation
         position={[-3.6, 0, 2.0]}
+        oakTexture={oakTex}
         isUser
         selected={lastInitiativeTarget === 'user-desk'}
         onClick={() => onHotspotActivate('user-desk')}
       />
       <Workstation
         position={[-1.4, 0, 2.0]}
+        oakTexture={oakTex}
         selected={lastInitiativeTarget === 'colleague-desk'}
         onClick={() => onHotspotActivate('colleague-desk')}
       />
@@ -380,7 +533,7 @@ function InteriorSceneWorld({
         silenceActive={isSilence}
         seedOffset={0.3}
       />
-      <Workstation position={[0.8, 0, 2.0]} />
+      <Workstation position={[0.8, 0, 2.0]} oakTexture={oakTex} />
       <OfficePerson
         position={[0.8, 0, 2.56]}
         shirtColor="#3B6E6C"
@@ -388,6 +541,9 @@ function InteriorSceneWorld({
         silenceActive={isSilence}
         seedOffset={2.4}
       />
+
+      <OfficePlant position={[-5.45, 0, 3.4]} />
+      <OfficePlant position={[2.25, 0, 3.4]} />
 
       {/* East Alternate Exit */}
       <group
@@ -406,15 +562,13 @@ function InteriorSceneWorld({
         {[0, 1, 2, 3, 4].map((step) => (
           <mesh key={step} position={[0, 0.14 + step * 0.2, -0.7 + step * 0.35]} castShadow>
             <boxGeometry args={[1.6, 0.16, 0.34]} />
-            <meshStandardMaterial color="#4A6FA5" roughness={0.6} />
+            <meshStandardMaterial color="#4A6FA5" roughness={0.55} />
           </mesh>
         ))}
       </group>
 
-      {/* Ambient dust motes during silence & live */}
       <AmbientDustMotes calm={calm} />
 
-      {/* Corridor haze planes linked strictly to environment hazard curve (never choices) */}
       {hazeStrength > 0.02 && (
         <group position={[0, 1.45, -0.8]}>
           {[0, 1, 2].map((i) => (
