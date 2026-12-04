@@ -109,7 +109,6 @@ export function VrmHumanoidMesh({
           }
           const loaded = gltf.userData.vrm as VRM | undefined
           if (!loaded) return
-          VRMUtils.rotateVRM0(loaded)
           loaded.scene.traverse((obj) => {
             obj.frustumCulled = false
             obj.castShadow = true
