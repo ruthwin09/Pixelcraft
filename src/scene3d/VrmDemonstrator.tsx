@@ -1,5 +1,5 @@
 import { Component, Suspense, useEffect, useRef, useState, type ReactNode } from 'react'
-import { Canvas, useFrame } from '@react-three/fiber'
+import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { Environment, Lightformer } from '@react-three/drei'
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { VRM, VRMExpressionPresetName, VRMHumanBoneName, VRMLoaderPlugin, VRMUtils } from '@pixiv/three-vrm'
@@ -174,6 +174,15 @@ class VrmErrorBoundary extends Component<
   }
 }
 
+function VrmStageCamera() {
+  const { camera } = useThree()
+  useEffect(() => {
+    camera.position.set(0.1, 1.02, 3.25)
+    camera.lookAt(0, 0.88, 0)
+  }, [camera])
+  return null
+}
+
 export function VrmBriefingStage({ pose }: { pose: DemoPose }) {
   const { calm } = useCalm()
   const fallback = (
@@ -193,9 +202,10 @@ export function VrmBriefingStage({ pose }: { pose: DemoPose }) {
           shadows
           dpr={[1, 1.5]}
           frameloop={calm ? 'demand' : 'always'}
-          camera={{ fov: 32, near: 0.1, far: 30, position: [0.15, 1.32, 2.35] }}
+          camera={{ fov: 36, near: 0.1, far: 30, position: [0.1, 1.02, 3.25] }}
           gl={{ antialias: true, alpha: true }}
         >
+          <VrmStageCamera />
           <Environment resolution={128}>
             <Lightformer form="rect" intensity={1.3} position={[2, 4, 3]} scale={[6, 6, 1]} color="#FFF9EF" />
             <Lightformer form="rect" intensity={0.7} position={[-3, 2, 2]} scale={[5, 5, 1]} color="#DCE9F7" />

@@ -78,10 +78,10 @@ export function Intro({ backdrop, assetsReady = true }: IntroProps) {
 
         {/* Center 3D VRM Demonstrator + Dynamic Platform Walkthrough */}
         <div className="mx-auto w-full max-w-5xl flex-1 min-h-0 flex items-center justify-center">
-          <DepthCard maxTiltDeg={2} className="w-full max-h-full">
-            <MotionPanel className="w-full max-h-[calc(100vh-130px)] overflow-y-auto rounded-2xl border border-white/80 bg-[#F6F1E7]/90 shadow-[0_24px_60px_-15px_rgba(31,41,51,0.3)] ring-1 ring-[#1F2933]/5 backdrop-blur-xl grid md:grid-cols-12">
+          <DepthCard maxTiltDeg={2} className="w-full max-h-full min-w-0">
+            <MotionPanel className="w-full max-h-[calc(100vh-130px)] overflow-y-auto overflow-x-hidden rounded-2xl border border-white/80 bg-[#F6F1E7]/90 shadow-[0_24px_60px_-15px_rgba(31,41,51,0.3)] ring-1 ring-[#1F2933]/5 backdrop-blur-xl grid md:grid-cols-12">
               {/* Left 5 cols: Live 3D VRM Humanoid Demonstrator */}
-              <div className="md:col-span-5 relative min-h-[260px] md:min-h-[430px] border-b md:border-b-0 md:border-r border-[#D5CEC0]/80 bg-gradient-to-b from-[#E5EDF7]/90 to-[#EFE8DA]/90 flex flex-col justify-between p-4">
+              <div className="md:col-span-5 min-w-0 relative min-h-[250px] md:min-h-[430px] border-b md:border-b-0 md:border-r border-[#D5CEC0]/80 bg-gradient-to-b from-[#E5EDF7]/90 to-[#EFE8DA]/90 flex flex-col justify-between p-4">
                 <div className="flex items-center justify-between gap-2 z-10">
                   <span className="rounded-full border border-[#4A6FA5]/30 bg-white/85 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-[#4A6FA5]">
                     3D Human Demonstration
@@ -107,7 +107,7 @@ export function Intro({ backdrop, assetsReady = true }: IntroProps) {
               </div>
 
               {/* Right 7 cols: Dynamic Platform Introduction & Content Note */}
-              <div className="md:col-span-7 p-5 lg:p-7 flex flex-col justify-between gap-4">
+              <div className="md:col-span-7 min-w-0 p-4 sm:p-5 lg:p-7 flex flex-col justify-between gap-4">
                 <div>
                   <div className="flex flex-wrap items-center justify-between gap-2 mb-1">
                     <span className="text-xs font-semibold uppercase tracking-wider text-[#4A6FA5]">
@@ -240,7 +240,7 @@ export function Intro({ backdrop, assetsReady = true }: IntroProps) {
                     </button>
                   </div>
 
-                  <div className="flex items-center justify-between gap-3 pt-0.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
                     <span className="text-[11px] text-[#475569]">
                       {assetsReady
                         ? `3D environment ready · Begins with ${briefing.silenceSeconds}s silence`
