@@ -69,5 +69,6 @@ Deploy `dist/` to **Vercel**, **Netlify**, or **GitHub Pages**. Zero environment
 
 - **3D City Assets:** `kit-cidade-lowpoly` by **kayquer** (CC0 Public Domain) — stored locally in `public/models/city/`.
 - **Realistic Architectural Skyline Engine:** Adapted from `map3d` by **cartesiancs** (MIT License) — offline footprint triangulation, single-draw-call extruded PBR buildings, and procedural IBL lighting.
+- **3D VRM Humanoid Demonstrator:** `human-three-vrm` by **Vladimir Mandic** (MIT License) — `@pixiv/three-vrm` + `victoria-jeans.vrm` stored locally in `public/models/human/`.
 - **UI Motion Components:** `react-bits` by **David Haz** (MIT + Commons Clause) — `BlurText`, `SplitText`, `CountUp`, `DecryptedText`, `AnimatedList`, `SpotlightCard`, `Particles`, `Dock`.
 - **Fonts:** Self-hosted `Inter` and `Source Serif 4` via `@fontsource`.

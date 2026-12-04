@@ -56,6 +56,13 @@ export function CreditsModal() {
             extrusion, flat-shaded PBR facades, and lighting.
           </li>
           <li>
+            <strong>3D VRM Humanoid Demonstrator:</strong>{' '}
+            <span className="font-medium">human-three-vrm</span> by{' '}
+            <span className="font-medium">Vladimir Mandic</span> (MIT License) using{' '}
+            <span className="font-medium">@pixiv/three-vrm</span> and{' '}
+            <code>victoria-jeans.vrm</code>.
+          </li>
+          <li>
             <strong>UI Motion Primitives:</strong>{' '}
             <span className="font-medium">react-bits</span> by{' '}
             <span className="font-medium">David Haz</span> (MIT + Commons Clause). Gated through
