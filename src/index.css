@@ -1,0 +1,73 @@
+@import "tailwindcss";
+@import "@fontsource/inter/400.css";
+@import "@fontsource/inter/500.css";
+@import "@fontsource/inter/600.css";
+@import "@fontsource/inter/700.css";
+@import "@fontsource/source-serif-4/400.css";
+@import "@fontsource/source-serif-4/600.css";
+@import "@fontsource/source-serif-4/700.css";
+
+@layer base {
+  :root {
+    --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
+    --font-serif: 'Source Serif 4', Georgia, serif;
+    --bg-live: #F6F1E7;
+    --accent-blue: #4A6FA5;
+    --ink-charcoal: #1F2933;
+    --bg-report: #0E1116;
+    --accent-amber: #E0A33A;
+  }
+
+  html,
+  body,
+  #root {
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    font-family: var(--font-sans);
+    background-color: var(--bg-live);
+    color: var(--ink-charcoal);
+    -webkit-font-smoothing: antialiased;
+  }
+}
+
+.font-serif-report {
+  font-family: var(--font-serif);
+}
+
+/* Calm Mode (Section 11, R12): remove all CSS animations, transitions, and smooth scrolling */
+[data-calm='true'] *,
+[data-calm='true'] *::before,
+[data-calm='true'] *::after {
+  animation: none !important;
+  transition: none !important;
+  scroll-behavior: auto !important;
+}
+
+/* Slow, non-flashing pulse (0.4 Hz = 2.5s cycle) for hazard indicator when not in Calm Mode */
+@keyframes hazard-gentle-pulse {
+  0%, 100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.62;
+    transform: scale(1.06);
+  }
+}
+
+.hazard-pulse {
+  animation: hazard-gentle-pulse 2.5s ease-in-out infinite;
+}
+
+/* Visible keyboard focus ring across all interactive controls (Section 11) */
+:focus-visible {
+  outline: 2px solid #4A6FA5;
+  outline-offset: 2px;
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+}
