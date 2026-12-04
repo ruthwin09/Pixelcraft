@@ -56,7 +56,7 @@ export function Portal({ cameraSlot }: PortalProps) {
         </div>
       </main>
 
-      <footer className="h-[28px] shrink-0 border-t border-[#D5CEC0] bg-[#FAF6EE] px-4 flex items-center justify-between text-[11px] text-[#64748B]">
+      <footer className="h-[28px] shrink-0 border-t border-[#D5CEC0] bg-[#FAF6EE] px-4 flex items-center justify-between text-[11px] text-[#475569]">
         <span>
           TRAINING SIMULATION · SafeSpace Workplace · All processing runs locally in your browser
         </span>

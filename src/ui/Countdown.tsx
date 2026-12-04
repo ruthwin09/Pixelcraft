@@ -66,7 +66,7 @@ export function Countdown({ elapsedMs, mutedChrome = false }: CountdownProps) {
         </svg>
       )}
       <div className="leading-tight">
-        <div className="text-[10px] uppercase tracking-wider text-[#64748B] font-medium">
+        <div className="text-[10px] uppercase tracking-wider text-[#475569] font-medium">
           Safe egress window
         </div>
         <div className="text-base font-semibold tabular-nums tracking-tight text-[#1F2933]">

@@ -7,7 +7,7 @@
 - [ ] Final report reconstructs delayed decisions in non-graphic language (`Sections 9, 10, 17`, manual read)
 - [x] Custom illustrated graphics (`Section 8.3`, visual)
 - [x] Live danger meter, visible countdown (`Section 2, HUD`, visual)
-- [ ] Smooth motion and transitions (`Section 8.5`, visual)
+- [x] Smooth motion and transitions (`Section 8.5`, visual)
 - [ ] Laptop layout (`Section 8.2`, `e2e 6`)
 - [ ] Calm Mode (no flashing over 3 per second, stops moving content) (`Section 11`, `e2e 4`, flash audit)
 - [ ] Replay on report (`Section 10`, `e2e 5`)

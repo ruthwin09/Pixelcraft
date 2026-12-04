@@ -39,7 +39,7 @@ export function DangerMeter({ hazardLevel, mutedChrome = false }: DangerMeterPro
         aria-hidden="true"
       />
       <div className="flex-1 min-w-0">
-        <div className="flex items-center justify-between gap-2 text-[10px] uppercase tracking-wider text-[#64748B] font-medium">
+        <div className="flex items-center justify-between gap-2 text-[10px] uppercase tracking-wider text-[#475569] font-medium">
           <span>Hazard level (environment)</span>
           <span className="font-semibold text-[#1F2933]">{band}</span>
         </div>
