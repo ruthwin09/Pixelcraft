@@ -7,6 +7,7 @@ import type { ScenarioId } from '../engine/hidden'
 import type { CameraPerspective } from '../engine/store'
 import { Haze } from './Haze'
 import { buildSurroundingCityGeometry, createFacadeTexture } from './map3dBuildings'
+import { EarthquakeEffects3D, FireFlames3D } from './DisasterEffects3D'
 import { TsunamiWave3D } from './TsunamiWave3D'
 import {
   FIRE_STATION_WORLD_POS,
@@ -309,8 +310,14 @@ function CityWorld({
         <ModelAt key={i} url={MODELS.roadT} position={[r.x, 0, r.z]} rotationY={r.rotY} />
       ))}
 
-      {/* Core buildings (front oriented to -Z / road); earthquake failure adds realistic tilt */}
-      <group rotation={mode === 'report' && scenarioId === 'earthquake' ? [0, 0, consequenceSeverity * 0.08] : [0, 0, 0]}>
+      {/* Core buildings (front oriented to -Z / road); earthquake adds tilt/sway */}
+      <group
+        rotation={
+          scenarioId === 'earthquake' && mode !== 'intro' && !silenceActive
+            ? [0, 0, (mode === 'report' ? consequenceSeverity : hazardLevel * 0.55) * 0.085]
+            : [0, 0, 0]
+        }
+      >
         <ModelAt
           url={MODELS.office}
           position={[OFFICE_WORLD_POS.x, 0, OFFICE_WORLD_POS.z]}
@@ -327,7 +334,17 @@ function CityWorld({
         position={[FIRE_STATION_WORLD_POS.x, 0, FIRE_STATION_WORLD_POS.z]}
         rotationY={Math.PI}
       />
-      <group rotation={mode === 'report' && scenarioId === 'earthquake' ? [consequenceSeverity * 0.06, 0, -consequenceSeverity * 0.06] : [0, 0, 0]}>
+      <group
+        rotation={
+          scenarioId === 'earthquake' && mode !== 'intro' && !silenceActive
+            ? [
+                (mode === 'report' ? consequenceSeverity : hazardLevel * 0.55) * 0.06,
+                0,
+                -(mode === 'report' ? consequenceSeverity : hazardLevel * 0.55) * 0.06,
+              ]
+            : [0, 0, 0]
+        }
+      >
         <ModelAt url={MODELS.apartments} position={[-2, 0, 0]} rotationY={0} />
       </group>
       <ModelAt url={MODELS.hospital} position={[2, 0, 0]} rotationY={0} />
@@ -351,6 +368,23 @@ function CityWorld({
         hazardLevel={mode === 'report' ? Math.max(hazardLevel, consequenceSeverity) : hazardLevel}
         calm={calm}
         active={scenarioId !== 'flood' && mode !== 'intro' && !silenceActive}
+      />
+
+      {/* Exterior Structural Fire Flames & Glow on Floor 4 of Office Tower */}
+      <FireFlames3D
+        visible={scenarioId === 'fire' && mode !== 'intro' && !silenceActive}
+        position={[OFFICE_WORLD_POS.x + 0.15, 1.18, OFFICE_WORLD_POS.z + 0.62]}
+        scale={0.85}
+        intensity={mode === 'report' ? consequenceSeverity * 1.4 : 0.45 + hazardLevel}
+        calm={calm}
+      />
+
+      {/* Exterior Earthquake Road Cracks & Dust Plumes */}
+      <EarthquakeEffects3D
+        mode="exterior"
+        visible={scenarioId === 'earthquake' && mode !== 'intro' && !silenceActive}
+        severity={mode === 'report' ? consequenceSeverity : hazardLevel}
+        calm={calm}
       />
 
       {/* Realistic 3D Tsunami & Floodwater Surge on Buildings */}

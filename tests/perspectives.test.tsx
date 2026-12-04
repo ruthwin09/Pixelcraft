@@ -81,4 +81,43 @@ describe('1st/2nd/3rd Person Camera & Live Consequence Mode', () => {
     expect(screen.getByTestId('vrm-outcome-card')).toHaveTextContent('Wrong Call')
     expect(screen.getByTestId('vrm-live-response')).toHaveTextContent('sprinting back toward stairs')
   })
+
+  it('switches disasters via dropdown and delivers 2 focused binary decisions', () => {
+    act(() => {
+      useSimStore.getState().switchScenarioLive('earthquake')
+    })
+
+    render(<Portal />)
+    const select = screen.getByTestId('disaster-select') as HTMLSelectElement
+    expect(select.value).toBe('earthquake')
+
+    // D1 opens immediately with strictly 2 contrasting decisions
+    expect(screen.getByTestId('decision-card-D1')).toBeInTheDocument()
+    expect(useSimStore.getState().activeDecision?.options.length).toBe(2)
+
+    act(() => {
+      fireEvent.click(screen.getByTestId('decision-option-1'))
+    })
+    act(() => {
+      vi.advanceTimersByTime(1_500)
+    })
+
+    // D2 opens right after 1.2 s with strictly 2 options
+    expect(screen.getByTestId('decision-card-D2')).toBeInTheDocument()
+    expect(useSimStore.getState().activeDecision?.options.length).toBe(2)
+
+    act(() => {
+      fireEvent.click(screen.getByTestId('decision-option-0'))
+    })
+
+    expect(screen.getByTestId('quick-run-complete')).toBeInTheDocument()
+    expect(useSimStore.getState().quickRunCompleted).toBe(true)
+
+    // Switch dropdown to fire -> immediately resets and opens Fire D1
+    act(() => {
+      fireEvent.change(select, { target: { value: 'fire' } })
+    })
+    expect(useSimStore.getState().scenarioId).toBe('fire')
+    expect(screen.getByTestId('decision-card-D1')).toBeInTheDocument()
+  })
 })

@@ -172,10 +172,27 @@ function computeFloorPanic(hidden: Hidden, hazardLevel: number): number {
   return Math.max(0, Math.min(1, panic))
 }
 
+function scoreOptionRisk(opt: DecisionOption): number {
+  let risk = opt.effect.exposure ?? 0
+  if (opt.effect.usedLift) risk += 40
+  if (opt.effect.followedFalseAuthority) risk += 28
+  if (opt.effect.wentBackForItems) risk += 24
+  if (opt.effect.alerted && opt.effect.alerted.length > 0) risk -= 8
+  if (opt.effect.checkedDoor) risk -= 4
+  return risk
+}
+
+export function pickTwoDecisionOptions(options: DecisionOption[]): DecisionOption[] {
+  if (options.length <= 2) return options
+  const sorted = [...options].sort((a, b) => scoreOptionRisk(a) - scoreOptionRisk(b))
+  return [sorted[0], sorted[sorted.length - 1]]
+}
+
 export interface SimStore {
   phase: Phase
   scenarioId: ScenarioId
   startedAt: number
+  timeOffsetMs: number
   elapsedMs: number
   seed: number
   runNumber: number
@@ -183,6 +200,9 @@ export interface SimStore {
   muted: boolean
   ttsEnabled: boolean
   liveConsequences: boolean
+  quickTwoDecisionMode: boolean
+  quickRunCompleted: boolean
+  nextQuickDecisionAtMs: number | null
   cameraPerspective: CameraPerspective
   hazardLevel: number
   floorPanicLevel: number
@@ -200,7 +220,9 @@ export interface SimStore {
   creditsOpen: boolean
 
   // Actions
-  startRun: (scenarioId?: ScenarioId, customSeed?: number) => void
+  startRun: (scenarioId?: ScenarioId, customSeed?: number, opts?: { quickMode?: boolean }) => void
+  switchScenarioLive: (scenarioId: ScenarioId) => void
+  openReportNow: () => void
   replay: () => void
   exitRun: () => void
   tick: (currentPerfNow?: number) => void
@@ -233,6 +255,7 @@ export const useSimStore = create<SimStore>((set, get) => ({
   phase: 'intro',
   scenarioId: 'fire',
   startedAt: -1,
+  timeOffsetMs: 0,
   elapsedMs: 0,
   seed: 1337,
   runNumber: readRunCount(),
@@ -240,6 +263,9 @@ export const useSimStore = create<SimStore>((set, get) => ({
   muted: readStoredBool(MUTE_KEY, false),
   ttsEnabled: false,
   liveConsequences: false,
+  quickTwoDecisionMode: false,
+  quickRunCompleted: false,
+  nextQuickDecisionAtMs: null,
   cameraPerspective: '3rd',
   hazardLevel: 0.08,
   floorPanicLevel: 0,
@@ -256,7 +282,7 @@ export const useSimStore = create<SimStore>((set, get) => ({
   lastInitiativeTarget: null,
   creditsOpen: false,
 
-  startRun: (scenarioId, customSeed) => {
+  startRun: (scenarioId, customSeed, opts) => {
     stopSimulationClock()
     const nextScenario = scenarioId ?? get().scenarioId
     const nextSeed = customSeed ?? createSeed()
@@ -268,9 +294,13 @@ export const useSimStore = create<SimStore>((set, get) => ({
       phase: 'silence',
       scenarioId: nextScenario,
       startedAt,
+      timeOffsetMs: 0,
       elapsedMs: 0,
       seed: nextSeed,
       runNumber: nextRun,
+      quickTwoDecisionMode: opts?.quickMode ?? false,
+      quickRunCompleted: false,
+      nextQuickDecisionAtMs: null,
       hazardLevel: computeEnvironmentHazard(0),
       floorPanicLevel: 0,
       lastOutcome: null,
@@ -291,9 +321,56 @@ export const useSimStore = create<SimStore>((set, get) => ({
     }, TICK_INTERVAL_MS)
   },
 
+  switchScenarioLive: (scenarioId) => {
+    stopSimulationClock()
+    const nextSeed = createSeed()
+    const startedAt = performance.now()
+    const nextRun = readRunCount()
+    writeStorage(RUN_COUNT_KEY, String(nextRun + 1))
+
+    set({
+      phase: 'live',
+      scenarioId,
+      startedAt,
+      timeOffsetMs: 18_200,
+      elapsedMs: 18_200,
+      seed: nextSeed,
+      runNumber: nextRun,
+      liveConsequences: true,
+      quickTwoDecisionMode: true,
+      quickRunCompleted: false,
+      nextQuickDecisionAtMs: null,
+      hazardLevel: 0.34,
+      floorPanicLevel: 0.14,
+      lastOutcome: null,
+      log: [],
+      hidden: createInitialHidden(),
+      feed: [],
+      activeDecision: null,
+      dismissingDecisionId: null,
+      ackRotation: 0,
+      firedEventIds: [],
+      latestAmbientCaption: null,
+      harisCueVisible: false,
+      lastInitiativeTarget: null,
+    })
+
+    // Populate D1 & initial PA/chat immediately
+    useSimStore.getState().tick(startedAt)
+
+    intervalHandle = setInterval(() => {
+      useSimStore.getState().tick()
+    }, TICK_INTERVAL_MS)
+  },
+
+  openReportNow: () => {
+    stopSimulationClock()
+    set({ phase: 'report', activeDecision: null })
+  },
+
   replay: () => {
-    const { scenarioId } = get()
-    get().startRun(scenarioId)
+    const { scenarioId, quickTwoDecisionMode } = get()
+    get().startRun(scenarioId, undefined, { quickMode: quickTwoDecisionMode })
   },
 
   exitRun: () => {
@@ -301,7 +378,11 @@ export const useSimStore = create<SimStore>((set, get) => ({
     set({
       phase: 'intro',
       startedAt: -1,
+      timeOffsetMs: 0,
       elapsedMs: 0,
+      quickTwoDecisionMode: false,
+      quickRunCompleted: false,
+      nextQuickDecisionAtMs: null,
       hazardLevel: 0.08,
       floorPanicLevel: 0,
       lastOutcome: null,
@@ -323,8 +404,11 @@ export const useSimStore = create<SimStore>((set, get) => ({
       return
     }
 
-    const elapsed = nowMs(state.startedAt, currentPerfNow ?? performance.now())
-    const hazard = computeEnvironmentHazard(elapsed)
+    const elapsed = state.timeOffsetMs + nowMs(state.startedAt, currentPerfNow ?? performance.now())
+    const baseHazard = computeEnvironmentHazard(elapsed)
+    const hazard = state.quickTwoDecisionMode
+      ? Math.max(baseHazard, Math.min(0.88, 0.34 + state.log.length * 0.22 + (state.lastOutcome?.severity === 'critical' ? 0.22 : 0)))
+      : baseHazard
 
     let nextPhase: Phase = state.phase
     let nextHidden = state.hidden
@@ -335,6 +419,8 @@ export const useSimStore = create<SimStore>((set, get) => ({
     let nextCaption = state.latestAmbientCaption
     let nextHarisCue = state.harisCueVisible
     let nextOutcome = state.lastOutcome
+    let nextQuickAt = state.nextQuickDecisionAtMs
+    let nextQuickDone = state.quickRunCompleted
 
     // Leaving silence at exactly 15,000 ms (R3, R4)
     if (state.phase === 'silence' && elapsed >= SILENCE_DURATION_MS) {
@@ -372,8 +458,18 @@ export const useSimStore = create<SimStore>((set, get) => ({
     // Fire due timeline events once silence ends (>= 15,000 ms)
     if (elapsed >= SILENCE_DURATION_MS) {
       const scenario = getScenario(state.scenarioId)
+      const shouldFireQuickD2 =
+        state.quickTwoDecisionMode && !nextQuickDone && nextQuickAt !== null && elapsed >= nextQuickAt
+
       for (const ev of scenario.events) {
-        if (ev.atMs <= elapsed && !firedSet.has(ev.id)) {
+        const isQuickD2Event =
+          shouldFireQuickD2 &&
+          (ev.decision?.id === 'D2' || (ev.kind === 'chat' && ev.speaker === 'dev'))
+        if ((ev.atMs <= elapsed || isQuickD2Event) && !firedSet.has(ev.id)) {
+          if (state.quickTwoDecisionMode && ev.kind === 'decision' && ev.decision) {
+            if (ev.decision.id !== 'D1' && ev.decision.id !== 'D2') continue
+            if (nextQuickDone) continue
+          }
           firedSet.add(ev.id)
           if (ev.kind === 'chat' || ev.kind === 'pa') {
             nextFeed.push({
@@ -394,7 +490,6 @@ export const useSimStore = create<SimStore>((set, get) => ({
               nextHarisCue = true
             }
           } else if (ev.kind === 'decision' && ev.decision) {
-            // If an earlier decision is somehow still open, close it cleanly as no_response
             if (nextActive) {
               nextLog = [
                 ...nextLog,
@@ -407,11 +502,17 @@ export const useSimStore = create<SimStore>((set, get) => ({
               ]
               nextHidden = applyHiddenDelta(nextHidden, nextActive.definition.noResponseEffect)
             }
+            const shuffled = shuffleOptionsForRun(ev.decision.options, state.seed, ev.decision.id)
+            const opts = state.quickTwoDecisionMode ? pickTwoDecisionOptions(shuffled) : shuffled
+            const openAt = isQuickD2Event ? elapsed : ev.atMs
+            if (isQuickD2Event) {
+              nextQuickAt = null
+            }
             nextActive = {
               definition: ev.decision,
-              options: shuffleOptionsForRun(ev.decision.options, state.seed, ev.decision.id),
-              openedAtMs: ev.atMs,
-              expiresAtMs: ev.atMs + DECISION_WINDOW_MS,
+              options: opts,
+              openedAtMs: openAt,
+              expiresAtMs: openAt + DECISION_WINDOW_MS,
             }
           }
         }
@@ -443,6 +544,8 @@ export const useSimStore = create<SimStore>((set, get) => ({
       hazardLevel: hazard,
       floorPanicLevel: computeFloorPanic(nextHidden, hazard),
       lastOutcome: nextOutcome,
+      nextQuickDecisionAtMs: nextQuickAt,
+      quickRunCompleted: nextQuickDone,
       hidden: nextHidden,
       log: nextLog,
       feed: nextFeed,
@@ -519,7 +622,7 @@ export const useSimStore = create<SimStore>((set, get) => ({
     const chosen = options.find((o) => o.id === optionId)
     if (!chosen) return
 
-    const elapsed = nowMs(state.startedAt)
+    const elapsed = state.timeOffsetMs + nowMs(state.startedAt)
     const responseMs = Math.max(0, elapsed - openedAtMs)
     const delayMs = Math.max(0, responseMs - DELAY_THRESHOLD_MS)
 
@@ -535,6 +638,13 @@ export const useSimStore = create<SimStore>((set, get) => ({
 
     const nextHidden = applyHiddenDelta(state.hidden, chosen.effect)
     const outcome = deriveOutcomeSnapshot(definition, chosen, elapsed)
+    const nextHazard = state.quickTwoDecisionMode
+      ? Math.min(0.92, Math.max(state.hazardLevel, 0.34 + nextLog.length * 0.22 + (outcome.severity === 'critical' ? 0.24 : 0)))
+      : state.hazardLevel
+    const nextQuickAt =
+      state.quickTwoDecisionMode && definition.id === 'D1' ? elapsed + 1200 : null
+    const nextQuickDone =
+      state.quickTwoDecisionMode && definition.id === 'D2' ? true : state.quickRunCompleted
     const ackText = state.liveConsequences
       ? chosen.whatItCost
       : getNeutralAcknowledgement(state.ackRotation)
@@ -543,8 +653,11 @@ export const useSimStore = create<SimStore>((set, get) => ({
     set({
       log: nextLog,
       hidden: nextHidden,
-      floorPanicLevel: computeFloorPanic(nextHidden, state.hazardLevel),
+      hazardLevel: nextHazard,
+      floorPanicLevel: computeFloorPanic(nextHidden, nextHazard),
       lastOutcome: outcome,
+      nextQuickDecisionAtMs: nextQuickAt,
+      quickRunCompleted: nextQuickDone,
       activeDecision: null,
       dismissingDecisionId: definition.id,
       ackRotation: state.ackRotation + 1,

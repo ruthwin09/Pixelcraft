@@ -64,6 +64,7 @@ export function Intro({ backdrop, assetsReady = true }: IntroProps) {
   const liveConsequences = useSimStore((s) => s.liveConsequences)
   const toggleLiveConsequences = useSimStore((s) => s.toggleLiveConsequences)
   const startRun = useSimStore((s) => s.startRun)
+  const switchScenarioLive = useSimStore((s) => s.switchScenarioLive)
   const setCreditsOpen = useSimStore((s) => s.setCreditsOpen)
 
   const [selectedScenario, setSelectedScenario] = useState<ScenarioId>(storeScenario)
@@ -446,10 +447,7 @@ export function Intro({ backdrop, assetsReady = true }: IntroProps) {
                     <div className="flex flex-wrap items-center gap-2">
                       <button
                         type="button"
-                        onClick={() => {
-                          toggleLiveConsequences(true)
-                          startRun(selectedScenario)
-                        }}
+                        onClick={() => switchScenarioLive(selectedScenario)}
                         data-testid="start-live-guided"
                         className="rounded-lg bg-[#4A6FA5] px-3.5 py-2 text-xs font-semibold text-white shadow-sm hover:bg-[#3A5A88] hover:-translate-y-0.5 transition-all cursor-pointer"
                       >

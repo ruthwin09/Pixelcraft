@@ -14,6 +14,7 @@ import {
 } from 'three'
 import { useCalm } from '../a11y/useCalm'
 import { useSimStore, type CameraPerspective } from '../engine/store'
+import { EarthquakeEffects3D, FireFlames3D } from './DisasterEffects3D'
 
 interface Floor4Interior3DProps {
   phase: 'intro' | 'silence' | 'live' | 'report'
@@ -1089,38 +1090,46 @@ function InteriorSceneWorld({
           </mesh>
         </group>
 
-        {/* Earthquake ceiling tile debris when hazard/panic rises */}
-        {scenarioId === 'earthquake' && hazeStrength > 0.22 && (
-          <group position={[-0.6, 0.03, -0.3]}>
-            {[
-              [-1.4, 0.01, -0.2, 0.2],
-              [0.3, 0.01, 0.15, -0.4],
-              [1.8, 0.01, -0.25, 0.7],
-            ].map(([x, y, z, r], i) => (
-              <mesh key={i} position={[x, y, z]} rotation={[-Math.PI / 2, 0, r]} receiveShadow>
-                <planeGeometry args={[0.55, 0.55]} />
-                <meshStandardMaterial color="#CBD5E1" roughness={0.85} />
-              </mesh>
-            ))}
-          </group>
+        {/* Earthquake wall cracks & fallen ceiling debris when hazard/panic rises */}
+        {scenarioId === 'earthquake' && !isSilence && (
+          <EarthquakeEffects3D
+            mode="interior"
+            severity={Math.max(hazardLevel, hazeStrength)}
+            calm={calm}
+          />
         )}
 
-        {/* Fire corridor smoke bank & service shaft amber glow */}
-        {scenarioId === 'fire' && hazeStrength > 0.04 && (
-          <group position={[0, 1.55, -0.8]}>
-            {[0, 1, 2, 3].map((i) => (
-              <mesh key={i} position={[i * 0.7 - 1.0, i * 0.16, 0]} rotation={[-Math.PI / 3, 0, 0]}>
-                <planeGeometry args={[7.0, 2.8]} />
-                <meshBasicMaterial
-                  color="#64748B"
-                  transparent
-                  opacity={Math.min(0.32, 0.16 * hazeStrength)}
-                  depthWrite={false}
-                />
-              </mesh>
-            ))}
-            <pointLight position={[0, 0.2, -2.2]} color="#EA580C" intensity={hazeStrength * 1.4} distance={5} />
-          </group>
+        {/* Fire corridor smoke bank, realistic flames & service shaft embers */}
+        {scenarioId === 'fire' && !isSilence && (
+          <>
+            <FireFlames3D
+              position={[0, 0.2, -2.72]}
+              scale={0.95}
+              intensity={0.45 + hazeStrength * 1.1}
+              calm={calm}
+            />
+            {hazeStrength > 0.25 && (
+              <FireFlames3D
+                position={[-0.35, 0.05, 0.28]}
+                scale={0.65}
+                intensity={hazeStrength * 0.9}
+                calm={calm}
+              />
+            )}
+            <group position={[0, 1.55, -0.8]}>
+              {[0, 1, 2, 3].map((i) => (
+                <mesh key={i} position={[i * 0.7 - 1.0, i * 0.16, 0]} rotation={[-Math.PI / 3, 0, 0]}>
+                  <planeGeometry args={[7.0, 2.8]} />
+                  <meshBasicMaterial
+                    color="#475569"
+                    transparent
+                    opacity={Math.min(0.38, 0.14 + 0.22 * hazeStrength)}
+                    depthWrite={false}
+                  />
+                </mesh>
+              ))}
+            </group>
+          </>
         )}
 
         {/* Tsunami & Flood dynamic rippling water surge across Floor 4 */}
